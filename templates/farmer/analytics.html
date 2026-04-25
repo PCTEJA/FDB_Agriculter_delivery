@@ -1,0 +1,315 @@
+{% extends 'base.html' %}
+{% block title %}Analytics — {{ profile.farm_name or 'My Farm' }}{% endblock %}
+
+{% block head %}
+<!-- Chart.js v4 -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+<style>
+/* ── Analytics page styles ───────────────────────────────────────── */
+.analytics-page { padding: 28px 0 48px; }
+
+/* Period selector */
+.period-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 28px;
+}
+.period-tabs { display: flex; gap: 4px; background: var(--gray-100); border-radius: 10px; padding: 3px; }
+.period-tab {
+  padding: 6px 16px; border-radius: 8px; font-size: 13px; font-weight: 600;
+  border: none; background: transparent; color: var(--gray-500); cursor: pointer; transition: all 0.15s;
+}
+.period-tab.active { background: var(--white); color: var(--blue-700); box-shadow: var(--shadow-sm); }
+.period-tab:hover:not(.active) { color: var(--gray-700); }
+
+/* KPI grid */
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 14px; margin-bottom: 28px; }
+.kpi-card {
+  background: var(--white); border: 1px solid var(--gray-200); border-radius: var(--radius-lg);
+  padding: 18px 20px; transition: box-shadow 0.2s, transform 0.2s;
+}
+.kpi-card:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); }
+.kpi-label { font-size: 12px; font-weight: 600; color: var(--gray-500); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; }
+.kpi-value { font-family: var(--font-display); font-size: 28px; font-weight: 700; color: var(--gray-900); line-height: 1; }
+.kpi-sub   { font-size: 12px; margin-top: 6px; }
+
+/* Hero revenue card */
+.kpi-hero {
+  background: linear-gradient(135deg, var(--blue-900) 0%, var(--blue-600) 100%);
+  border: none; color: var(--white);
+}
+.kpi-hero .kpi-label { color: rgba(255,255,255,0.65); }
+.kpi-hero .kpi-value { color: var(--white); font-size: 36px; }
+
+/* Alert badge */
+.alert-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 11px; padding: 3px 10px; border-radius: var(--radius-full);
+  font-weight: 700;
+}
+.alert-badge.up   { background: rgba(34,197,94,0.15);  color: #15803d; }
+.alert-badge.down { background: rgba(239,68,68,0.15);  color: var(--red-500); }
+
+/* Chart grid */
+.charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.charts-grid .full { grid-column: 1 / -1; }
+
+/* Chart card */
+.chart-card {
+  background: var(--white); border: 1px solid var(--gray-200);
+  border-radius: var(--radius-lg); padding: 20px 22px;
+  position: relative; overflow: hidden;
+}
+.chart-card-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 16px;
+}
+.chart-card-title { font-family: var(--font-display); font-size: 15px; font-weight: 600; color: var(--gray-900); }
+.chart-card-sub   { font-size: 12px; color: var(--gray-400); margin-top: 2px; }
+.chart-canvas-wrap { position: relative; height: 240px; }
+.chart-canvas-wrap.tall { height: 320px; }
+.chart-canvas-wrap.short { height: 180px; }
+
+/* Loading overlay */
+.chart-loading {
+  position: absolute; inset: 0;
+  display: none; align-items: center; justify-content: center;
+  background: rgba(255,255,255,0.7); border-radius: var(--radius-lg);
+  font-size: 13px; color: var(--gray-500); gap: 8px;
+  z-index: 10;
+}
+
+/* Low stock alerts */
+.alert-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 14px; border-radius: var(--radius-md);
+  margin-bottom: 6px; transition: background 0.15s;
+}
+.alert-row.critical { background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.2); }
+.alert-row.low      { background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.2); }
+.alert-icon { font-size: 18px; }
+.alert-name  { font-weight: 600; font-size: 13px; }
+.alert-stock { font-size: 12px; color: var(--gray-500); }
+
+/* Weekly comparison bars */
+.week-bars { display: flex; gap: 8px; align-items: flex-end; height: 48px; margin: 10px 0; }
+.week-bar { border-radius: 4px 4px 0 0; flex: 1; transition: height 0.5s; min-width: 24px; }
+.week-bar.this  { background: var(--blue-600); }
+.week-bar.last  { background: var(--blue-200); }
+
+/* Responsive */
+@media (max-width: 768px) {
+  .charts-grid { grid-template-columns: 1fr; }
+  .kpi-grid    { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 480px) {
+  .kpi-grid { grid-template-columns: 1fr; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="analytics-page">
+  <div class="container">
+
+    <!-- Page header -->
+    <div class="period-bar">
+      <div>
+        <h1 class="page-title" style="font-size:24px;">
+          📊 Farm Analytics
+        </h1>
+        <p class="page-subtitle" id="period-subtitle">
+          Last {{ days }} days — {{ profile.farm_name or 'My Farm' }}
+        </p>
+      </div>
+
+      <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+        <!-- Period tabs -->
+        <div class="period-tabs">
+          {% for d, label in [(7,'7D'),(30,'30D'),(90,'90D'),(365,'1Y')] %}
+          <button class="period-tab {% if days == d %}active{% endif %}"
+                  data-period="{{ d }}">{{ label }}</button>
+          {% endfor %}
+        </div>
+
+        <a href="{{ url_for('farmer.dashboard') }}" class="btn btn-ghost btn-sm">
+          ← Dashboard
+        </a>
+      </div>
+    </div>
+
+    <!-- Error banner (hidden by default) -->
+    <div id="analytics-error" style="display:none;" class="flash flash-danger" role="alert">
+      Could not load analytics data.
+    </div>
+
+    <!-- ── KPI Cards ─────────────────────────────────────────────── -->
+    <div class="kpi-grid">
+
+      <!-- Hero: Revenue -->
+      <div class="kpi-card kpi-hero" style="grid-column: span 2;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:16px;">
+          <div>
+            <div class="kpi-label">Total Revenue</div>
+            <div class="kpi-value" id="kpi-revenue">—</div>
+            <div style="margin-top:8px;">
+              <span id="kpi-revenue-change" style="font-size:13px;"></span>
+            </div>
+          </div>
+          <div style="text-align:right;">
+            <div class="kpi-label">This Week</div>
+            <div style="font-family:var(--font-display);font-size:22px;font-weight:700;color:white;" id="kpi-this-week">—</div>
+            <div style="font-size:12px;color:rgba(255,255,255,0.6);margin-top:2px;">
+              Last: <span id="kpi-last-week">—</span>
+              <span id="kpi-week-change" style="margin-left:6px;"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Orders -->
+      <div class="kpi-card">
+        <div class="kpi-label"><i class="ph ph-receipt"></i> Total Orders</div>
+        <div class="kpi-value" id="kpi-orders">—</div>
+        <div class="kpi-sub" style="color:var(--green-500);">
+          <span id="kpi-completed">—</span> delivered
+        </div>
+      </div>
+
+      <!-- Avg order value -->
+      <div class="kpi-card">
+        <div class="kpi-label"><i class="ph ph-trend-up"></i> Avg Order Value</div>
+        <div class="kpi-value" id="kpi-avg-order">—</div>
+        <div class="kpi-sub" style="color:var(--gray-400);">per completed order</div>
+      </div>
+
+      <!-- Items sold -->
+      <div class="kpi-card">
+        <div class="kpi-label"><i class="ph ph-package"></i> Units Sold</div>
+        <div class="kpi-value" id="kpi-items-sold">—</div>
+        <div class="kpi-sub" style="color:var(--gray-400);">across all products</div>
+      </div>
+
+      <!-- Active products -->
+      <div class="kpi-card">
+        <div class="kpi-label"><i class="ph ph-plant"></i> Active Listings</div>
+        <div class="kpi-value" id="kpi-products">—</div>
+        <div class="kpi-sub" style="color:var(--amber-500);">
+          <span id="kpi-pending">—</span> pending orders
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ── Charts grid ────────────────────────────────────────────── -->
+    <div class="charts-grid">
+
+      <!-- Revenue trend (full width) -->
+      <div class="chart-card full">
+        <div class="chart-card-header">
+          <div>
+            <div class="chart-card-title">Revenue Trend</div>
+            <div class="chart-card-sub">Daily revenue with cumulative overlay</div>
+          </div>
+        </div>
+        <div class="chart-loading">
+          <i class="ph ph-spinner"></i> Loading…
+        </div>
+        <div class="chart-canvas-wrap tall">
+          <canvas id="revenueChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Top products (full width) -->
+      <div class="chart-card full">
+        <div class="chart-card-header">
+          <div>
+            <div class="chart-card-title">Top Products</div>
+            <div class="chart-card-sub">By revenue and units sold</div>
+          </div>
+        </div>
+        <div class="chart-loading"><i class="ph ph-spinner"></i> Loading…</div>
+        <div class="chart-canvas-wrap tall">
+          <canvas id="topProductsChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Stock timeline -->
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <div>
+            <div class="chart-card-title">Stock Activity</div>
+            <div class="chart-card-sub">Harvest / ordered out / spoilage</div>
+          </div>
+        </div>
+        <div class="chart-loading"><i class="ph ph-spinner"></i> Loading…</div>
+        <div class="chart-canvas-wrap">
+          <canvas id="stockChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Category revenue doughnut -->
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <div>
+            <div class="chart-card-title">Revenue by Category</div>
+            <div class="chart-card-sub">Share of total delivered revenue</div>
+          </div>
+        </div>
+        <div class="chart-loading"><i class="ph ph-spinner"></i> Loading…</div>
+        <div class="chart-canvas-wrap" style="position:relative;">
+          <canvas id="categoryChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Order status doughnut -->
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <div>
+            <div class="chart-card-title">Order Funnel</div>
+            <div class="chart-card-sub">Status breakdown for this period</div>
+          </div>
+        </div>
+        <div class="chart-loading"><i class="ph ph-spinner"></i> Loading…</div>
+        <div class="chart-canvas-wrap">
+          <canvas id="orderStatusChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Low stock alerts -->
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <div>
+            <div class="chart-card-title">
+              <i class="ph ph-warning" style="color:var(--amber-500);"></i>
+              Low Stock Alerts
+            </div>
+            <div class="chart-card-sub">Products below restock threshold</div>
+          </div>
+          <a href="{{ url_for('farmer.products') }}" class="btn btn-ghost btn-sm"
+             style="font-size:12px;">Manage →</a>
+        </div>
+        <div id="lowStockList" style="max-height:200px;overflow-y:auto;">
+          <div style="text-align:center;padding:24px;color:var(--gray-400);font-size:13px;">
+            <i class="ph ph-spinner"></i> Loading…
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Last updated -->
+    <div style="text-align:right;margin-top:16px;font-size:12px;color:var(--gray-400);">
+      <i class="ph ph-clock"></i> <span id="lastUpdated">—</span>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/farmer_charts.js') }}"></script>
+{% endblock %}

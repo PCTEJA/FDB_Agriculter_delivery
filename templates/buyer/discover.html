@@ -1,0 +1,207 @@
+{% extends 'base.html' %}
+{% block title %}Discover Nearby Farms{% endblock %}
+
+{% block head %}
+<!-- Mapbox GL JS v3 -->
+<link href="https://api.mapbox.com/mapbox-gl-js/v3.2.0/mapbox-gl.css" rel="stylesheet" />
+<script src="https://api.mapbox.com/mapbox-gl-js/v3.2.0/mapbox-gl.js" defer></script>
+<!-- Discover-specific styles -->
+<link rel="stylesheet" href="{{ url_for('static', filename='css/discover.css') }}" />
+<style>
+  /* Override: discover page uses full-height layout — no extra padding from main-content */
+  .main-content { padding: 0 !important; overflow: hidden; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="discover-page">
+
+  <!-- ═══════════════════════════════════════════════════════════
+       LEFT: Sidebar — search, filters, farm list
+  ═══════════════════════════════════════════════════════════════ -->
+  <aside class="discover-sidebar">
+
+    <!-- Search + filter header -->
+    <div class="sidebar-header">
+
+      <!-- Search bar row -->
+      <div class="sidebar-search-row" style="margin-bottom:10px;">
+        <div class="sidebar-search-wrap" style="flex:1;">
+          <i class="ph ph-magnifying-glass sidebar-search-icon"></i>
+          <input
+            class="sidebar-search-input"
+            type="text"
+            id="sidebarSearch"
+            placeholder="Search farms or products…"
+            oninput="filterCardsByText(this.value)"
+          />
+        </div>
+        <button class="btn btn-primary btn-sm" id="locateBtn" onclick="AgriDiscover.requestLocation()" title="Use my location">
+          <i class="ph ph-map-pin"></i> Locate Me
+        </button>
+      </div>
+
+      <!-- Filter grid -->
+      <div class="filters-row">
+        <select class="filter-select" id="filterRadius" title="Search radius">
+          <option value="10">📍 10 km</option>
+          <option value="25">📍 25 km</option>
+          <option value="50" selected>📍 50 km</option>
+          <option value="100">📍 100 km</option>
+          <option value="250">📍 250 km</option>
+        </select>
+
+        <select class="filter-select" id="filterCategory" title="Product category">
+          <option value="">🌱 All categories</option>
+          {% for cat in categories %}
+          <option value="{{ cat.category_id }}">
+            {{ cat.icon or '' }} {{ cat.name }}
+          </option>
+          {% endfor %}
+        </select>
+
+        <select class="filter-select" id="filterRating" title="Minimum rating">
+          <option value="0">⭐ Any rating</option>
+          <option value="3">⭐ 3.0+</option>
+          <option value="4">⭐ 4.0+</option>
+          <option value="4.5">⭐ 4.5+</option>
+        </select>
+
+        <select class="filter-select" id="filterPrice" title="Max price per unit">
+          <option value="">💲 Any price</option>
+          <option value="2">Under $2</option>
+          <option value="5">Under $5</option>
+          <option value="10">Under $10</option>
+          <option value="20">Under $20</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Results count + sort bar -->
+    <div class="results-bar">
+      <span class="results-count" id="resultsCount">—</span>
+      <div class="sort-tabs">
+        <button class="sort-tab active" data-sort="distance">Nearest</button>
+        <button class="sort-tab" data-sort="rating">Top Rated</button>
+        <button class="sort-tab" data-sort="products">Most Stock</button>
+      </div>
+    </div>
+
+    <!-- Farm list (populated by JS) -->
+    <div class="farm-list" id="farmList">
+      <!-- Initial state — before location is shared -->
+      <div class="discover-empty">
+        <div class="discover-empty-icon">📍</div>
+        <div class="discover-empty-title">Share your location</div>
+        <div class="discover-empty-text">
+          Click <strong>Locate Me</strong> to find fresh farms near you,
+          or enter a ZIP code below.
+        </div>
+        <button class="btn btn-primary btn-sm" style="margin-top:12px;"
+                onclick="AgriDiscover.requestLocation()">
+          <i class="ph ph-map-pin"></i> Use My Location
+        </button>
+      </div>
+    </div>
+
+    <!-- ZIP code / address fallback -->
+    <div class="zip-fallback">
+      <div class="zip-fallback-label">
+        <i class="ph ph-keyboard"></i> No GPS? Enter a ZIP code or city:
+      </div>
+      <div class="zip-row">
+        <input
+          class="form-input"
+          type="text"
+          id="zipInput"
+          placeholder="e.g. 76201 or Denton, TX"
+          style="font-size:13px; padding:8px 12px; flex:1;"
+        />
+        <button class="btn btn-outline btn-sm" id="geocodeBtn">
+          <i class="ph ph-arrow-right"></i>
+        </button>
+      </div>
+      <!-- Demo quick-pick buttons (works without any API token) -->
+      <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
+        {% for loc in [('Denton, TX','33.2148','-97.1331'),('Dallas, TX','32.7767','-96.7970'),('Frisco, TX','33.1506','-96.8236')] %}
+        <button
+          class="btn btn-ghost btn-sm"
+          style="font-size:11px; padding:4px 10px;"
+          onclick="window._demoLoc({{ loc[1] }}, {{ loc[2] }}, '{{ loc[0] }}')"
+        >📍 {{ loc[0] }}</button>
+        {% endfor %}
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       RIGHT: Map panel
+  ═══════════════════════════════════════════════════════════════ -->
+  <div class="map-panel">
+    <!-- Map canvas -->
+    <div id="discover-map"></div>
+
+    <!-- Floating status pill -->
+    <div class="map-toolbar">
+      <div class="map-status-pill">
+        <div class="map-status-dot" id="statusDot"></div>
+        <span id="statusText">Click Locate Me to start</span>
+      </div>
+    </div>
+
+    <!-- Custom map controls -->
+    <div class="map-control-group">
+      <button class="map-control-btn" id="styleToggleBtn" title="Toggle satellite view">
+        🛰️
+      </button>
+      <button class="map-control-btn" title="Re-center on my location"
+              onclick="if(window._userLat) { window.AgriDiscover && AgriDiscover.requestLocation(); }">
+        <i class="ph ph-crosshair"></i>
+      </button>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<!-- Inject config before discover.js loads -->
+<script>
+window.AGRI_CONFIG = {
+  mapboxToken: '{{ config.MAPBOX_PUBLIC_TOKEN | default("") }}',
+  apiBase:     '/geo',
+  hasToken:    {{ 'true' if config.MAPBOX_PUBLIC_TOKEN else 'false' }},
+};
+
+// Demo quick-pick helper (sets lat/lng and loads farmers)
+window._demoLoc = function(lat, lng, label) {
+  // Directly inject coords and trigger load
+  fetch(`/geo/nearby-farmers?lat=${lat}&lng=${lng}&radius_km=50`, { credentials: 'include' })
+    .then(r => r.json())
+    .then(data => {
+      document.getElementById('resultsCount').textContent =
+        `${data.count} farm${data.count !== 1 ? 's' : ''} found near ${label}`;
+      // Trigger the JS module to render
+      if (window.AgriDiscover) {
+        // We store the coords in AGRI_CONFIG for the module to pick up
+        window.AGRI_CONFIG._demoLat = lat;
+        window.AGRI_CONFIG._demoLng = lng;
+      }
+    });
+};
+
+// Client-side text filter for farm cards (instant, no API call)
+function filterCardsByText(query) {
+  const q = query.toLowerCase();
+  document.querySelectorAll('.farm-card').forEach(card => {
+    const name = card.querySelector('.farm-card-name')?.textContent.toLowerCase() || '';
+    const addr = card.querySelector('.farm-card-addr')?.textContent.toLowerCase() || '';
+    card.style.display = (!q || name.includes(q) || addr.includes(q)) ? '' : 'none';
+  });
+}
+</script>
+
+<!-- Mapbox GL JS is loaded in <head> with defer — discover.js must load after -->
+<script src="{{ url_for('static', filename='js/discover.js') }}" defer></script>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends 'emails/base_email.html' %}
+{% block subject %}Reset your AgriDirect password{% endblock %}
+{% block body %}
+  <div class="greeting">Hi {{ user_name }},</div>
+  <p>We received a request to reset the password for your AgriDirect account. Click the button below to set a new password.</p>
+
+  <div class="cta-wrap">
+    <a href="{{ reset_url }}" class="cta-btn">🔑 Reset My Password</a>
+  </div>
+
+  <div class="warning-box">
+    ⚠️ This link expires in <strong>1 hour</strong>. If you didn't request a password reset, please ignore this email — your password will not change.
+  </div>
+
+  <p>Or copy this link into your browser:</p>
+  <p style="font-size:12px; color:#64748b; word-break:break-all; background:#f8fafc; padding:10px; border-radius:6px;">
+    {{ reset_url }}
+  </p>
+
+  <div class="divider"></div>
+  <p style="font-size:13px; color:#94a3b8;">
+    If you continue to have trouble, contact our support team. For your security, when you use this link all existing sessions will be logged out.
+  </p>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% block title %}All Orders — Admin{% endblock %}
+{% block content %}
+<div class="dashboard-wrap">
+  <div class="container">
+    <div class="page-header">
+      <h1 class="page-title"><i class="ph ph-receipt"></i> All Orders</h1>
+      <p class="page-subtitle">View and override all platform orders.</p>
+    </div>
+
+    {% if orders %}
+    {% for order in orders %}
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-header" style="border-bottom:1px solid var(--gray-100); padding-bottom:14px;">
+        <div>
+          <code style="font-weight:700;">#{{ order.master_order_id[:8].upper() }}</code>
+          <span class="badge badge-{{ order.payment_status|lower }}" style="margin-left:8px;">{{ order.payment_status }}</span>
+          <div style="font-size:12px; color:var(--gray-500); margin-top:3px;">
+            Buyer: {{ order.buyer.full_name }} · {{ order.created_at.strftime('%b %d, %Y %H:%M') }}
+          </div>
+        </div>
+        <div style="font-family:var(--font-display); font-size:20px; font-weight:700; color:var(--blue-800);">
+          ${{ '%.2f'|format(order.total_amount|float) }}
+        </div>
+      </div>
+      <div class="card-body">
+        {% for vo in order.vendor_orders %}
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--gray-100);">
+          <div>
+            <div style="font-size:13px; font-weight:600;">🌾 {{ vo.farmer_profile.farm_name }}</div>
+            <div style="font-size:12px; color:var(--gray-500);">
+              {{ vo.order_items|length }} item(s) · ${{ '%.2f'|format(vo.subtotal|float) }}
+            </div>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span class="badge badge-{{ vo.current_status.name|lower }}">{{ vo.current_status.name }}</span>
+            <!-- Admin override -->
+            <form method="POST" action="{{ url_for('admin.override_order', vo_id=vo.vendor_order_id) }}"
+                  style="display:flex; gap:6px; align-items:center;">
+              <select class="form-select" name="status_name" style="font-size:12px; padding:6px 8px; width:130px;">
+                {% for s in ['Pending','Accepted','Shipped','Delivered','Cancelled'] %}
+                <option value="{{ s }}" {% if vo.current_status.name == s %}selected{% endif %}>{{ s }}</option>
+                {% endfor %}
+              </select>
+              <button type="submit" class="btn btn-warning btn-sm">Override</button>
+            </form>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+    {% else %}
+    <div class="empty-state">
+      <div class="empty-state-icon"><i class="ph ph-receipt"></i></div>
+      <div class="empty-state-title">No orders yet</div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

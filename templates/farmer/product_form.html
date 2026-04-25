@@ -1,0 +1,201 @@
+{% extends 'base.html' %}
+{% block title %}{% if product %}Edit Product{% else %}New Product{% endif %}{% endblock %}
+{% block content %}
+<div class="dashboard-wrap">
+  <div class="container" style="max-width:680px;">
+    <div style="display:flex; align-items:center; gap:16px; margin-bottom:28px;">
+      <a href="{{ url_for('farmer.products') }}" class="btn btn-ghost btn-sm">← Products</a>
+      <h1 class="page-title" style="font-size:22px;">
+        {% if product %}Edit "{{ product.name }}"{% else %}Add New Product{% endif %}
+      </h1>
+    </div>
+
+    <form method="POST" novalidate
+          id="productForm"
+          action="{% if product %}{{ url_for('farmer.product_edit', product_id=product.product_id) }}{% else %}{{ url_for('farmer.product_new') }}{% endif %}">
+
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-header"><div class="card-title">Product Details</div></div>
+        <div class="card-body">
+          <div class="form-group">
+            <label class="form-label">Product Name *</label>
+            <input class="form-input" type="text" name="name"
+                   value="{{ product.name if product else '' }}"
+                   placeholder="e.g. Organic Roma Tomatoes" required />
+            <div class="form-hint">Must be unique within your farm.</div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Category *</label>
+              <select class="form-select" name="category_id" required>
+                <option value="">Select category…</option>
+                {% for cat in categories %}
+                <option value="{{ cat.category_id }}"
+                  {% if product and product.category_id == cat.category_id %}selected{% endif %}>
+                  {{ cat.name }}
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Unit Type *</label>
+              <select class="form-select" name="unit_type" required>
+                {% for u in ['kg','piece','box','bunch','litre'] %}
+                <option value="{{ u }}"
+                  {% if product and product.unit_type == u %}selected{% endif %}>{{ u }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Price per Unit ($) *</label>
+              <input class="form-input" type="number" name="price_per_unit" id="priceInput" step="0.01"
+                     value="{{ product.price_per_unit if product else '0.00' }}" required />
+              <span class="field-error" id="priceError" style="display:none; color:#991b1b; font-size:13px; margin-top:4px; display:none;">
+                <i class="ph ph-warning-circle"></i> Price cannot be negative.
+              </span>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Stock Quantity *</label>
+              <input class="form-input" type="number" name="current_stock_quantity" id="stockInput" step="0.1"
+                     value="{{ product.current_stock_quantity if product else '0' }}" required />
+              <span class="field-error" id="stockError" style="display:none; color:#991b1b; font-size:13px; margin-top:4px; display:none;">
+                <i class="ph ph-warning-circle"></i> Stock cannot be negative.
+              </span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Description</label>
+            <textarea class="form-textarea" name="description" rows="3"
+                      placeholder="Describe your product — variety, freshness, farming method…">{{ product.description if product else '' }}</textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Image -->
+      <div class="card" style="margin-bottom:24px;">
+        <div class="card-header"><div class="card-title">Product Image</div></div>
+        <div class="card-body">
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Image URL</label>
+            <input class="form-input" type="url" name="image_url" id="imageUrlInput"
+                   value="{{ product.image_url if product else '' }}"
+                   placeholder="https://images.unsplash.com/…"
+                   oninput="previewImage(this.value)" />
+            <div class="form-hint">
+              Paste an <a href="https://unsplash.com" target="_blank">Unsplash</a> URL or leave blank for a default.
+              Tip: use <code>https://images.unsplash.com/photo-{ID}?w=400&h=300&fit=crop</code>
+            </div>
+          </div>
+          <!-- Image preview -->
+          <div id="imagePreview" style="margin-top:14px; display:{% if product and product.image_url %}block{% else %}none{% endif %};">
+            <img id="previewImg"
+                 src="{{ product.image_url if product else '' }}"
+                 alt="Preview"
+                 style="width:120px; height:90px; object-fit:cover; border-radius:8px; border:1px solid var(--gray-200);" />
+          </div>
+          <!-- Quick image suggestions -->
+          <div style="margin-top:14px;">
+            <div style="font-size:12px; color:var(--gray-500); margin-bottom:8px;">Quick picks from Unsplash:</div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              {% for item in [
+                ('Tomatoes','https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=400&h=300&fit=crop'),
+                ('Potatoes','https://images.unsplash.com/photo-1518977676601-b53f82aba655?w=400&h=300&fit=crop'),
+                ('Apples','https://images.unsplash.com/photo-1567306226416-28f0efdc88ce?w=400&h=300&fit=crop'),
+                ('Carrots','https://images.unsplash.com/photo-1598170845058-32b9d6a5da37?w=400&h=300&fit=crop'),
+                ('Spinach','https://images.unsplash.com/photo-1576045057995-568f588f82fb?w=400&h=300&fit=crop'),
+              ] %}
+              <button type="button" class="btn btn-ghost btn-sm" style="font-size:12px;"
+                      onclick="setImage('{{ item[1] }}')">{{ item[0] }}</button>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-full btn-lg">
+        <i class="ph ph-floppy-disk"></i> {% if product %}Update Product{% else %}Create Product{% endif %}
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function previewImage(url) {
+  const preview = document.getElementById('imagePreview');
+  const img     = document.getElementById('previewImg');
+  if (url) { img.src = url; preview.style.display = 'block'; }
+  else      { preview.style.display = 'none'; }
+}
+function setImage(url) {
+  document.getElementById('imageUrlInput').value = url;
+  previewImage(url);
+}
+
+(function () {
+  var form       = document.getElementById('productForm');
+  var priceInput = document.getElementById('priceInput');
+  var stockInput = document.getElementById('stockInput');
+  var priceError = document.getElementById('priceError');
+  var stockError = document.getElementById('stockError');
+
+  function showError(el) { el.style.display = 'block'; }
+  function hideError(el) { el.style.display = 'none';  }
+
+  function markInvalid(input) {
+    input.style.borderColor = '#ef4444';
+    input.style.boxShadow   = '0 0 0 3px rgba(239,68,68,0.15)';
+  }
+  function markValid(input) {
+    input.style.borderColor = '';
+    input.style.boxShadow   = '';
+  }
+
+  priceInput.addEventListener('input', function () {
+    if (parseFloat(this.value) < 0) { markInvalid(this); showError(priceError); }
+    else                             { markValid(this);   hideError(priceError); }
+  });
+
+  stockInput.addEventListener('input', function () {
+    if (parseFloat(this.value) < 0) { markInvalid(this); showError(stockError); }
+    else                             { markValid(this);   hideError(stockError); }
+  });
+
+  form.addEventListener('submit', function (e) {
+    var price = parseFloat(priceInput.value);
+    var stock = parseFloat(stockInput.value);
+    var hasError = false;
+
+    if (isNaN(price) || price < 0) {
+      markInvalid(priceInput);
+      showError(priceError);
+      hasError = true;
+    } else {
+      markValid(priceInput);
+      hideError(priceError);
+    }
+
+    if (isNaN(stock) || stock < 0) {
+      markInvalid(stockInput);
+      showError(stockError);
+      hasError = true;
+    } else {
+      markValid(stockInput);
+      hideError(stockError);
+    }
+
+    if (hasError) {
+      e.preventDefault();
+      // Scroll the first invalid field into view
+      var first = document.querySelector('.field-error[style*="block"]');
+      if (first) { first.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    }
+  });
+})();
+</script>
+{% endblock %}

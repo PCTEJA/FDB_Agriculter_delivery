@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% block title %}Verify Sign-In Code{% endblock %}
+{% block content %}
+<div class="auth-page">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <a href="{{ url_for('main.index') }}" class="brand">
+        <span class="brand-leaf">🌿</span>
+        <span class="brand-name">Agri<strong>Direct</strong></span>
+      </a>
+    </div>
+    <div style="text-align:center; font-size:44px; margin-bottom:16px; animation:pulse-icon 2s infinite;">📨</div>
+    <h1 class="auth-title">Check your email</h1>
+    <p class="auth-subtitle">
+      We sent a <strong>6-digit code</strong> to your email address.<br/>
+      Enter it below to complete sign-in.
+    </p>
+
+    <form method="POST" action="{{ url_for('auth.verify_mfa') }}">
+      <div class="form-group">
+        <label class="form-label" style="text-align:center;display:block;">One-Time Code</label>
+        <input
+          class="form-input"
+          type="text"
+          name="otp"
+          id="otpInput"
+          placeholder="0 0 0 0 0 0"
+          maxlength="6"
+          pattern="\d{6}"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          required
+          autofocus
+          style="font-size:28px; letter-spacing:0.4em; text-align:center; padding:14px;"
+        />
+        <div class="form-hint" style="text-align:center;">Code expires in 10 minutes.</div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-full">
+        <i class="ph ph-check-circle"></i> Verify & Sign In
+      </button>
+    </form>
+
+    <div class="auth-divider">didn't receive it?</div>
+
+    <form method="POST" action="{{ url_for('auth.resend_otp') }}" style="text-align:center;">
+      <button type="submit" class="btn btn-ghost btn-sm" id="resendBtn">
+        <i class="ph ph-paper-plane-right"></i> Resend Code
+      </button>
+    </form>
+
+    <div class="auth-footer" style="margin-top:20px;">
+      <a href="{{ url_for('auth.login') }}" style="color:var(--gray-400); font-size:13px;">
+        ← Back to sign-in
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<style>
+@keyframes pulse-icon { 0%,100%{transform:scale(1)} 50%{transform:scale(1.08)} }
+</style>
+<script>
+// Auto-tab / auto-submit when 6 digits entered
+const otpInput = document.getElementById('otpInput');
+otpInput.addEventListener('input', function () {
+  this.value = this.value.replace(/\D/g, '').slice(0, 6);
+  if (this.value.length === 6) this.closest('form').submit();
+});
+
+// Resend cooldown (30s)
+const resendBtn = document.getElementById('resendBtn');
+let cooldown = 0;
+function startCooldown(seconds) {
+  cooldown = seconds;
+  resendBtn.disabled = true;
+  const tick = setInterval(() => {
+    cooldown--;
+    resendBtn.textContent = `Resend in ${cooldown}s`;
+    if (cooldown <= 0) { clearInterval(tick); resendBtn.disabled = false; resendBtn.innerHTML = '<i class="ph ph-paper-plane-right"></i> Resend Code'; }
+  }, 1000);
+}
+resendBtn.closest('form').addEventListener('submit', () => startCooldown(30));
+</script>
+{% endblock %}

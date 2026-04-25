@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% block title %}My Products{% endblock %}
+{% block content %}
+<div class="dashboard-wrap">
+  <div class="container">
+    <div class="page-header">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+        <div>
+          <h1 class="page-title">🌱 My Products</h1>
+          <p class="page-subtitle">Manage your farm's product listings.</p>
+        </div>
+        <a href="{{ url_for('farmer.product_new') }}" class="btn btn-primary">
+          <i class="ph ph-plus"></i> Add Product
+        </a>
+      </div>
+    </div>
+
+    {% if products %}
+    <div class="product-grid">
+      {% for product in products %}
+      <div class="product-card" style="position:relative;">
+        {% if not product.is_active %}
+        <div style="position:absolute;top:0;left:0;right:0;bottom:0;background:rgba(255,255,255,0.7);z-index:2;display:flex;align-items:center;justify-content:center;border-radius:var(--radius-lg);">
+          <span class="badge badge-cancelled">Inactive</span>
+        </div>
+        {% endif %}
+        <div class="product-image-wrap">
+          <img
+            src="{{ product.image_url or 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=400&h=250&fit=crop' }}"
+            alt="{{ product.name }}" loading="lazy"
+            onerror="this.src='https://images.unsplash.com/photo-1542838132-92c53300491e?w=400&h=250&fit=crop'"
+          />
+          <span class="product-badge">{{ product.category.name }}</span>
+        </div>
+        <div class="product-info">
+          <div class="product-name">{{ product.name }}</div>
+          <div class="product-footer">
+            <div>
+              <div class="product-price">${{ '%.2f'|format(product.price_per_unit|float) }}</div>
+              <div class="product-unit">per {{ product.unit_type }}</div>
+            </div>
+          </div>
+          <div class="product-stock" style="margin:6px 0;">
+            Stock: <strong>{{ product.current_stock_quantity }} {{ product.unit_type }}</strong>
+          </div>
+          <div style="display:flex; gap:8px; margin-top:10px;">
+            <a href="{{ url_for('farmer.product_edit', product_id=product.product_id) }}"
+               class="btn btn-outline btn-sm" style="flex:1; justify-content:center;">
+              <i class="ph ph-pencil"></i> Edit
+            </a>
+            {% if product.is_active %}
+            <form method="POST" action="{{ url_for('farmer.product_delete', product_id=product.product_id) }}"
+                  onsubmit="return confirm('Remove this product from listings?')">
+              <button type="submit" class="btn btn-ghost btn-sm" style="color:var(--red-500);">
+                <i class="ph ph-trash"></i>
+              </button>
+            </form>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <div class="empty-state-icon"><i class="ph ph-plant"></i></div>
+      <div class="empty-state-title">No products listed yet</div>
+      <div class="empty-state-text">Add your first product to start selling on AgriDirect.</div>
+      <a href="{{ url_for('farmer.product_new') }}" class="btn btn-primary">Add First Product</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

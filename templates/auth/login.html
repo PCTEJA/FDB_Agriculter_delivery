@@ -1,0 +1,43 @@
+<!-- ====== templates/auth/login.html ====== -->
+{% extends 'base.html' %}
+{% block title %}Sign In{% endblock %}
+{% block body_class %}auth-bg{% endblock %}
+{% block content %}
+<div class="auth-page">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <a href="{{ url_for('main.index') }}" class="brand">
+        <span class="brand-leaf">🌿</span>
+        <span class="brand-name">Agri<strong>Direct</strong></span>
+      </a>
+    </div>
+    <h1 class="auth-title">Welcome back</h1>
+    <p class="auth-subtitle">Sign in to your account to continue.</p>
+
+    <form method="POST" action="{{ url_for('auth.login') }}">
+      <div class="form-group">
+        <label class="form-label" for="email">Email address</label>
+        <input class="form-input" type="email" id="email" name="email"
+               placeholder="you@example.com" required autocomplete="email" />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="password">
+          Password
+          <a href="{{ url_for('auth.forgot_password') }}" style="float:right; font-weight:400; font-size:12px;">Forgot password?</a>
+        </label>
+        <input class="form-input" type="password" id="password" name="password"
+               placeholder="••••••••" required autocomplete="current-password" />
+      </div>
+      <button type="submit" class="btn btn-primary btn-full" style="margin-top:4px;">
+        <i class="ph ph-sign-in"></i> Sign In
+      </button>
+    </form>
+
+    <div class="auth-divider">or</div>
+    <div class="auth-footer">
+      Don't have an account?
+      <a href="{{ url_for('auth.register') }}" style="font-weight:600;">Create one →</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends 'emails/base_email.html' %}
+{% block subject %}{{ otp_code }} — Your AgriDirect sign-in code{% endblock %}
+{% block body %}
+  <div class="greeting">Hi {{ user_name }},</div>
+  <p>Use the code below to complete your sign-in to AgriDirect. Do not share this code with anyone.</p>
+
+  <div class="otp-box">
+    <div class="otp-code">{{ otp_code }}</div>
+    <div class="otp-label">Expires in {{ expires_minutes }} minutes</div>
+  </div>
+
+  <div class="warning-box">
+    ⚠️ <strong>Security notice:</strong> AgriDirect will never ask for this code over the phone or via chat. If you didn't request a sign-in, change your password immediately.
+  </div>
+
+  <div class="divider"></div>
+  <p style="font-size:13px; color:#94a3b8;">
+    Code requested from IP: {{ request.remote_addr if request else '—' }}<br />
+    Time: {{ now.strftime('%Y-%m-%d %H:%M UTC') if now else '—' }}
+  </p>
+{% endblock %}

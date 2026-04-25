@@ -1,0 +1,277 @@
+{% extends 'base.html' %}
+{% block title %}Order #{{ vo.vendor_order_id[:8].upper() }} — Farmer View{% endblock %}
+
+{% block content %}
+<div class="container" style="padding: 32px 0 64px; max-width: 820px;">
+
+  <!-- Breadcrumb -->
+  <div style="font-size: 13px; color: var(--gray-400); margin-bottom: 24px;">
+    <a href="{{ url_for('farmer.dashboard') }}" style="color: var(--gray-400); text-decoration:none;">Dashboard</a>
+    &nbsp;/&nbsp;
+    <a href="{{ url_for('farmer.orders') }}" style="color: var(--gray-400); text-decoration:none;">Orders</a>
+    &nbsp;/&nbsp;
+    <span style="color: var(--gray-700); font-weight: 600;">#{{ vo.vendor_order_id[:8].upper() }}</span>
+  </div>
+
+  <!-- Header -->
+  <div style="display:flex; justify-content:space-between; align-items:flex-start;
+              flex-wrap:wrap; gap:16px; margin-bottom:28px;">
+    <div>
+      <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:6px;">
+        <h1 class="page-title" style="margin:0; font-size:24px;">
+          Order #{{ vo.vendor_order_id[:8].upper() }}
+        </h1>
+        {% set status = vo.current_status.name %}
+        <span class="badge badge-{{status|lower}}">{{ status }}</span>
+        {% if vo.master_order.payment_status == 'PAID' %}
+        <span class="badge" style="background:rgba(34,197,94,0.12); color:#15803d; font-size:10px;">
+          ✓ PAID
+        </span>
+        {% endif %}
+      </div>
+      <p style="font-size: 13px; color: var(--gray-400); margin: 0;">
+        Placed {{ vo.created_at.strftime('%A, %B %d %Y at %H:%M') }}
+      </p>
+    </div>
+    <a href="{{ url_for('farmer.orders') }}" class="btn btn-ghost btn-sm">← All Orders</a>
+  </div>
+
+  <!-- Status flow indicator -->
+  <div class="card" style="margin-bottom: 24px; padding: 0; overflow: hidden;">
+    <div style="padding: 16px 20px; border-bottom: 1px solid var(--gray-100);
+                background: var(--gray-50); display:flex; align-items:center;
+                justify-content:space-between; flex-wrap:wrap; gap:12px;">
+      <span style="font-size: 12px; font-weight: 700; color: var(--gray-500);
+                   text-transform: uppercase; letter-spacing: 0.06em;">Order Progress</span>
+    </div>
+    <div style="padding: 20px 24px;">
+      <div style="display: flex; align-items: center; gap: 0; overflow-x: auto;">
+        {% set steps = [('Pending','🕐'), ('Accepted','✓'), ('Shipped','🚚'), ('Delivered','✅')] %}
+        {% set status_order = ['Pending','Accepted','Shipped','Delivered'] %}
+        {% set current_idx  = status_order.index(status) if status in status_order else -1 %}
+
+        {% for step_name, step_icon in steps %}
+        {% set step_idx = loop.index0 %}
+        {% set is_done    = step_idx <= current_idx %}
+        {% set is_current = step_idx == current_idx %}
+
+        <div style="display:flex; flex-direction:column; align-items:center;
+                    min-width: 90px; flex: 1;">
+          <div style="width: 36px; height: 36px; border-radius: 50%;
+                      display:flex; align-items:center; justify-content:center;
+                      font-size: {% if is_current %}16px{% else %}13px{% endif %};
+                      font-weight: 700;
+                      background: {% if is_done %}var(--blue-600){% else %}var(--gray-100){% endif %};
+                      color: {% if is_done %}white{% else %}var(--gray-400){% endif %};
+                      border: {% if is_current %}3px solid var(--blue-400){% else %}none{% endif %};
+                      box-shadow: {% if is_current %}0 0 0 4px rgba(37,99,235,0.15){% else %}none{% endif %};">
+            {{ step_icon if is_done else loop.index }}
+          </div>
+          <div style="font-size: 11px; font-weight: {% if is_current %}700{% else %}500{% endif %};
+                      color: {% if is_done %}var(--blue-700){% elif is_current %}var(--blue-700){% else %}var(--gray-400){% endif %};
+                      margin-top: 6px; text-align: center; white-space: nowrap;">
+            {{ step_name }}
+          </div>
+        </div>
+
+        {% if not loop.last %}
+        <div style="height: 2px; flex: 1; min-width: 20px;
+                    background: {% if step_idx < current_idx %}var(--blue-600){% else %}var(--gray-200){% endif %};
+                    margin-bottom: 20px;">
+        </div>
+        {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Status action buttons -->
+    {% if status not in ['Delivered','Cancelled','Rejected'] %}
+    <div style="padding: 14px 24px; background: var(--gray-50); border-top: 1px solid var(--gray-100);
+                display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+      <span style="font-size: 12px; font-weight: 600; color: var(--gray-500);">Update status:</span>
+
+      {% if status == 'Pending' %}
+      <form method="POST" action="{{ url_for('farmer.order_accept', vo_id=vo.vendor_order_id) }}">
+        <button class="btn btn-success btn-sm">✓ Accept Order</button>
+      </form>
+      <form method="POST" action="{{ url_for('farmer.order_reject', vo_id=vo.vendor_order_id) }}"
+            onsubmit="return confirm('Reject this order? Stock will be restored.')">
+        <button class="btn btn-danger btn-sm">✗ Reject</button>
+      </form>
+      {% endif %}
+
+      {% if status == 'Accepted' %}
+      <form method="POST" action="{{ url_for('farmer.order_ship', vo_id=vo.vendor_order_id) }}"
+            onsubmit="return confirm('Mark this order as Shipped?')">
+        <button class="btn btn-sm" style="background:var(--teal-600); color:rgb(58, 213, 56); border:none;">
+          🚚 Mark as Shipped
+        </button>
+      </form>
+      <p style="font-size:12px; color:var(--gray-400); margin:0;">
+        Once shipped, the buyer will be notified.
+      </p>
+      {% endif %}
+
+      {% if status == 'Shipped' %}
+      <form method="POST" action="{{ url_for('farmer.order_deliver', vo_id=vo.vendor_order_id) }}"
+            onsubmit="return confirm('Confirm delivery? This cannot be undone.')">
+        <button class="btn btn-success btn-sm">✅ Confirm Delivered</button>
+      </form>
+      <a href="{{ url_for('main.tracking_soon', tracking_id=vo.tracking_uuid) }}"
+         class="btn btn-ghost btn-sm" style="font-size:12px;">
+        📍 View Tracking Page →
+      </a>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Two-column layout -->
+  <div style="display: grid; grid-template-columns: 1fr 340px; gap: 20px; align-items: start;">
+
+    <!-- Left: Order items -->
+    <div>
+      <div class="card">
+        <div style="padding: 16px 20px; border-bottom: 1px solid var(--gray-100);">
+          <span style="font-size: 13px; font-weight: 700; color: var(--gray-700);">
+            Items Ordered
+          </span>
+        </div>
+        <div style="padding: 0;">
+          {% for item in vo.order_items %}
+          <div style="display:flex; justify-content:space-between; align-items:center;
+                      padding: 14px 20px;
+                      border-bottom: {% if not loop.last %}1px solid var(--gray-100){% else %}none{% endif %};">
+            <div style="display:flex; align-items:center; gap:14px;">
+              {% if item.product.image_url %}
+              <img src="{{ item.product.image_url }}" alt="{{ item.product.name }}"
+                   style="width:48px; height:48px; border-radius:8px; object-fit:cover;">
+              {% else %}
+              <div style="width:48px; height:48px; border-radius:8px; background:var(--gray-100);
+                          display:flex; align-items:center; justify-content:center; font-size:20px;">
+                🌿
+              </div>
+              {% endif %}
+              <div>
+                <div style="font-weight: 600; font-size: 14px; color: var(--gray-900);">
+                  {{ item.product.name }}
+                </div>
+                <div style="font-size: 12px; color: var(--gray-400); margin-top: 2px;">
+                  {{ item.quantity_ordered }} {{ item.product.unit_type }}
+                  &nbsp;×&nbsp; ${{ '%.2f'|format(item.price_at_purchase|float) }} each
+                </div>
+              </div>
+            </div>
+            <div style="font-weight: 700; font-size: 15px; color: var(--gray-900);">
+              ${{ '%.2f'|format(item.line_total) }}
+            </div>
+          </div>
+          {% endfor %}
+
+          <!-- Subtotal row -->
+          <div style="padding: 14px 20px; background: var(--gray-50);
+                      display:flex; justify-content:space-between; align-items:center;
+                      border-top: 2px solid var(--gray-200);">
+            <span style="font-size:14px; font-weight:700; color:var(--gray-700);">
+              Your Subtotal
+            </span>
+            <span style="font-family: var(--font-display); font-size:20px;
+                         font-weight: 700; color: var(--blue-800);">
+              ${{ '%.2f'|format(vo.subtotal|float) }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Buyer info + tracking -->
+    <div style="display:flex; flex-direction:column; gap:16px;">
+
+      <!-- Buyer details -->
+      <div class="card">
+        <div style="padding: 14px 18px; border-bottom: 1px solid var(--gray-100);">
+          <span style="font-size: 12px; font-weight: 700; color: var(--gray-500);
+                       text-transform: uppercase; letter-spacing: 0.06em;">Buyer</span>
+        </div>
+        <div style="padding: 16px 18px;">
+          <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px;">
+            <div style="width:36px; height:36px; border-radius:50%; background:var(--blue-100);
+                        display:flex; align-items:center; justify-content:center;
+                        font-size:16px; font-weight:700; color:var(--blue-700);">
+              {{ vo.master_order.buyer.full_name[0].upper() }}
+            </div>
+            <div>
+              <div style="font-weight:700; font-size:14px; color:var(--gray-900);">
+                {{ vo.master_order.buyer.full_name }}
+              </div>
+              <div style="font-size:12px; color:var(--gray-400);">
+                {{ vo.master_order.buyer.email }}
+              </div>
+            </div>
+          </div>
+          {% if vo.master_order.delivery_address %}
+          <div style="font-size:12px; color:var(--gray-600); line-height:1.6;
+                      background:var(--gray-50); border-radius:8px; padding:10px 12px;">
+            <span style="font-weight:600; display:block; margin-bottom:3px; color:var(--gray-500);">
+              📦 Delivery Address
+            </span>
+            {{ vo.master_order.delivery_address }}
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Tracking -->
+      <div class="card">
+        <div style="padding: 14px 18px; border-bottom: 1px solid var(--gray-100);">
+          <span style="font-size: 12px; font-weight: 700; color: var(--gray-500);
+                       text-transform: uppercase; letter-spacing: 0.06em;">Tracking</span>
+        </div>
+        <div style="padding: 16px 18px;">
+          <div style="font-size: 11px; font-weight: 600; color: var(--gray-400);
+                      text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px;">
+            Tracking ID
+          </div>
+          <div style="font-family: monospace; font-size: 12px; color: var(--gray-700);
+                      background: var(--gray-50); padding: 8px 12px; border-radius: 8px;
+                      word-break: break-all; margin-bottom: 12px;">
+            {{ vo.tracking_uuid }}
+          </div>
+          <a href="{{ url_for('main.tracking_soon', tracking_id=vo.tracking_uuid) }}"
+             class="btn btn-ghost btn-sm btn-full"
+             style="font-size:12px; display:block; text-align:center;">
+            📍 View Tracking Page →
+          </a>
+        </div>
+      </div>
+
+      <!-- Order metadata -->
+      <div class="card">
+        <div style="padding: 14px 18px; border-bottom: 1px solid var(--gray-100);">
+          <span style="font-size: 12px; font-weight: 700; color: var(--gray-500);
+                       text-transform: uppercase; letter-spacing: 0.06em;">Details</span>
+        </div>
+        <div style="padding: 4px 0;">
+          {% set meta = [
+            ('Master Order',   vo.master_order_id[:12].upper() + '…'),
+            ('Payment',        vo.master_order.payment_status),
+            ('Your Subtotal',  '$' ~ '%.2f'|format(vo.subtotal|float)),
+            ('Ordered',        vo.created_at.strftime('%b %d, %Y')),
+            ('Last Updated',   vo.updated_at.strftime('%b %d, %Y')),
+          ] %}
+          {% for label, value in meta %}
+          <div style="display:flex; justify-content:space-between; align-items:center;
+                      padding: 10px 18px;
+                      border-bottom: {% if not loop.last %}1px solid var(--gray-100){% else %}none{% endif %};">
+            <span style="font-size: 12px; color: var(--gray-400);">{{ label }}</span>
+            <span style="font-size: 12px; font-weight: 600; color: var(--gray-700);">{{ value }}</span>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+{% endblock %}

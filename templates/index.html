@@ -1,0 +1,130 @@
+{% extends 'base.html' %}
+{% block title %}AgriDirect — Farm to Table, Direct{% endblock %}
+{% block body_class %}landing{% endblock %}
+
+{% block content %}
+<!-- ── Hero ─────────────────────────────────────────────────────────────── -->
+<section class="hero">
+  <div class="container" style="display:contents">
+    <div class="hero-text">
+      <div class="hero-eyebrow">
+        <span>🌱</span> Direct-to-Consumer Agriculture
+      </div>
+      <h1 class="hero-title">
+        Fresh from the<br /><em>farm</em> to your table.
+      </h1>
+      <p class="hero-subtitle">
+        AgriDirect connects local farmers directly with buyers — no warehouses,
+        no middlemen, no compromises on freshness or price.
+      </p>
+      <div class="hero-cta">
+        <a href="{{ url_for('auth.register_buyer') }}" class="btn btn-primary btn-lg">
+          <i class="ph ph-basket"></i> Start Shopping
+        </a>
+        <a href="{{ url_for('auth.register_farmer') }}" class="btn btn-outline btn-lg">
+          <i class="ph ph-plant"></i> Sell Your Harvest
+        </a>
+      </div>
+
+      <div class="hero-features">
+        <div class="hero-feature">
+          <div class="hero-feature-dot"></div> 50 km radius discovery
+        </div>
+        <div class="hero-feature">
+          <div class="hero-feature-dot"></div> Real-time inventory
+        </div>
+        <div class="hero-feature">
+          <div class="hero-feature-dot"></div> Multi-farm cart
+        </div>
+        <div class="hero-feature">
+          <div class="hero-feature-dot"></div> ACID-safe checkout
+        </div>
+      </div>
+    </div>
+
+    <!-- Unsplash image: fresh produce -->
+    <div class="hero-image">
+      <img
+        src="https://images.unsplash.com/photo-1542838132-92c53300491e?w=800&q=80"
+        alt="Fresh vegetables at a farm market"
+        loading="eager"
+      />
+    </div>
+  </div>
+</section>
+
+<!-- ── How It Works ──────────────────────────────────────────────────────── -->
+<section style="background:var(--white); padding:80px 0; border-top:1px solid var(--gray-200);">
+  <div class="container">
+    <div style="text-align:center; margin-bottom:48px;">
+      <h2 style="font-size:32px; margin-bottom:10px;">How AgriDirect Works</h2>
+      <p style="color:var(--gray-500); font-size:16px;">Three steps from farm to your door.</p>
+    </div>
+    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:32px;">
+      {% for step in [
+        ('🗺️', 'Discover Nearby', 'Allow location access. See all farmers within 50 km, sorted by distance and rating.'),
+        ('🛒', 'Fill Your Cart', 'Browse fresh produce from multiple farms in a single unified cart experience.'),
+        ('✅', 'Secure Checkout', 'One payment split automatically to each farmer. ACID-safe stock management.'),
+      ] %}
+      <div style="text-align:center; padding:24px;">
+        <div style="font-size:40px; margin-bottom:14px;">{{ step[0] }}</div>
+        <h3 style="font-size:18px; margin-bottom:8px;">{{ step[1] }}</h3>
+        <p style="font-size:14px; color:var(--gray-500); line-height:1.7;">{{ step[2] }}</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ── Featured Categories ────────────────────────────────────────────────── -->
+<section style="padding:80px 0; background:var(--blue-50);">
+  <div class="container">
+    <div class="section-header" style="margin-bottom:32px;">
+      <h2 class="section-title">Shop by Category</h2>
+      <a href="{{ url_for('auth.register_buyer') }}" class="btn btn-outline btn-sm">View all →</a>
+    </div>
+    <div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:16px;">
+      {% for cat in [
+        ('🥕','Vegetables','1600484'), ('🍎','Fruits','1153655'), ('🌾','Grains','1536428'),
+        ('🥛','Dairy','1556740'), ('🌿','Herbs','775219'), ('🥚','Eggs','583842'),
+      ] %}
+      <a href="{{ url_for('auth.login') }}" class="card" style="text-align:center; padding:20px 10px; transition:all 0.2s; text-decoration:none;">
+        <div style="height:80px; border-radius:8px; overflow:hidden; margin-bottom:10px;">
+          <img
+            src="https://images.unsplash.com/photo-{{ cat[2] }}?w=200&h=200&fit=crop&q=70"
+            alt="{{ cat[1] }}"
+            style="width:100%;height:100%;object-fit:cover;"
+          />
+        </div>
+        <div style="font-size:13px; font-weight:600; color:var(--gray-700);">{{ cat[1] }}</div>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ── For Farmers CTA ────────────────────────────────────────────────────── -->
+<section style="background:var(--blue-900); padding:80px 0; color:var(--white);">
+  <div class="container" style="display:grid; grid-template-columns:1fr 1fr; gap:60px; align-items:center;">
+    <div>
+      <h2 style="font-size:34px; color:var(--white); margin-bottom:16px;">
+        Are you a farmer?<br/>Sell direct, earn more.
+      </h2>
+      <p style="color:rgba(255,255,255,0.7); font-size:16px; margin-bottom:28px; line-height:1.7;">
+        List your harvest in minutes. Set your own prices. Accept orders from local
+        buyers. Zero middlemen, maximum profit.
+      </p>
+      <a href="{{ url_for('auth.register_farmer') }}" class="btn btn-primary btn-lg">
+        Register as Farmer →
+      </a>
+    </div>
+    <div style="border-radius:16px; overflow:hidden; box-shadow:0 20px 50px rgba(0,0,0,0.3);">
+      <img
+        src="https://images.unsplash.com/photo-1500937386664-56d1dfef3854?w=600&q=80"
+        alt="Farmer in field"
+        style="width:100%;height:300px;object-fit:cover;"
+      />
+    </div>
+  </div>
+</section>
+{% endblock %}

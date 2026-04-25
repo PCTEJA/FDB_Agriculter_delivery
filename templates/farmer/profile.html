@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+{% block title %}Farm Profile{% endblock %}
+{% block content %}
+<div class="dashboard-wrap">
+  <div class="container" style="max-width:700px;">
+    <div class="page-header">
+      <h1 class="page-title">🌾 Farm Profile</h1>
+      <p class="page-subtitle">Set up your farm details and location to start selling.</p>
+    </div>
+
+    <form method="POST" action="{{ url_for('farmer.profile') }}">
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-header"><div class="card-title">Farm Information</div></div>
+        <div class="card-body">
+          <div class="form-group">
+            <label class="form-label">Farm Name *</label>
+            <input class="form-input" type="text" name="farm_name"
+                   value="{{ profile.farm_name or '' }}" placeholder="e.g. Green Valley Organic Farm" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Address</label>
+            <input class="form-input" type="text" name="address_text" id="addressAutocomplete"
+                      value="{{ profile.address_text or '' }}" placeholder="Start typing your farm address…" autocomplete="off" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Bio / About Your Farm</label>
+            <textarea class="form-textarea" name="bio" rows="3"
+                      placeholder="Tell buyers about your farm, practices, specialties…">{{ profile.bio or '' }}</textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Geolocation -->
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-header">
+          <div class="card-title">Farm Location *</div>
+          <button type="button" class="btn btn-outline btn-sm" onclick="detectLocation()">
+            <i class="ph ph-map-pin"></i> Auto-detect
+          </button>
+        </div>
+        <div class="card-body">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Latitude</label>
+              <input class="form-input" type="number" name="latitude" id="lat_input" step="0.000001"
+                     value="{{ profile.latitude or '' }}" placeholder="e.g. 33.2148" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Longitude</label>
+              <input class="form-input" type="number" name="longitude" id="lng_input" step="0.000001"
+                     value="{{ profile.longitude or '' }}" placeholder="e.g. -97.1331" required />
+            </div>
+          </div>
+          <div class="form-hint">
+            <i class="ph ph-info"></i> Buyers will see your farm when searching within 50 km of your coordinates.
+          </div>
+        </div>
+      </div>
+
+      <!-- Settings -->
+      <div class="card" style="margin-bottom:24px;">
+        <div class="card-header"><div class="card-title">Order Settings</div></div>
+        <div class="card-body">
+          <label class="toggle-label">
+            <input type="checkbox" name="is_accepting_orders" class="toggle-input"
+                   {% if profile.is_accepting_orders %}checked{% endif %} />
+            <div class="toggle-track"></div>
+            <span style="font-size:14px; font-weight:500;">Currently accepting new orders</span>
+          </label>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-full btn-lg">
+        <i class="ph ph-floppy-disk"></i> Save Profile
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function detectLocation() {
+  if (!navigator.geolocation) { alert('Geolocation not supported.'); return; }
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      document.getElementById('lat_input').value = pos.coords.latitude.toFixed(6);
+      document.getElementById('lng_input').value = pos.coords.longitude.toFixed(6);
+    },
+    () => alert('Could not detect location. Please enter coordinates manually.')
+  );
+}
+</script>
+<script>
+window.AGRI_CONFIG = {
+  mapboxToken: '{{ config.MAPBOX_PUBLIC_TOKEN | default("") }}',
+  apiBase: '/geo',
+  hasToken: {{ 'true' if config.MAPBOX_PUBLIC_TOKEN else 'false' }},
+};
+</script>
+<script src="{{ url_for('static', filename='js/discover.js') }}" defer></script>
+
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block title %}Get Started{% endblock %}
+{% block content %}
+<div class="auth-page">
+  <div class="auth-card" style="max-width:500px;">
+    <div class="auth-logo">
+      <a href="{{ url_for('main.index') }}" class="brand"><span class="brand-leaf">🌿</span><span class="brand-name">Agri<strong>Direct</strong></span></a>
+    </div>
+    <h1 class="auth-title">Create your account</h1>
+    <p class="auth-subtitle">Choose how you want to use AgriDirect.</p>
+
+    <div class="role-chooser">
+      <a href="{{ url_for('auth.register_buyer') }}" class="role-card">
+        <div class="role-card-icon">🛒</div>
+        <div class="role-card-name">Buyer</div>
+        <div class="role-card-desc">Discover local farms and shop fresh produce near you.</div>
+      </a>
+      <a href="{{ url_for('auth.register_farmer') }}" class="role-card">
+        <div class="role-card-icon">🌾</div>
+        <div class="role-card-name">Farmer</div>
+        <div class="role-card-desc">List your harvest and sell directly to local buyers.</div>
+      </a>
+    </div>
+
+    <div class="auth-footer" style="margin-top:28px;">
+      Already have an account? <a href="{{ url_for('auth.login') }}" style="font-weight:600;">Sign in →</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

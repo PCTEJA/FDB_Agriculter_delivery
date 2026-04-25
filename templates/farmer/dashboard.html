@@ -1,0 +1,355 @@
+{% extends 'base.html' %}
+{% block title %}Farmer Dashboard{% endblock %}
+
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+<style>
+.sparkline-wrap { height: 52px; margin-top: 8px; }
+.kpi-trend { font-size: 11px; margin-top: 4px; }
+.kpi-trend.up   { color: #22c55e; }
+.kpi-trend.down { color: #ef4444; }
+.kpi-trend.flat { color: #94a3b8; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-wrap">
+  <div class="container">
+
+    <!-- Header -->
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:16px; margin-bottom:28px;">
+      <div>
+        <h1 class="page-title">Welcome, {{ current_user.full_name.split()[0] }} 🌾</h1>
+        <p class="page-subtitle">
+          {% if profile.farm_name %}{{ profile.farm_name }}{% else %}Complete your profile to start selling.{% endif %}
+          {% if profile.is_accepting_orders %}
+            · <span style="color:var(--green-500); font-weight:600;">● Accepting orders</span>
+          {% else %}
+            · <span style="color:var(--gray-400); font-weight:600;">● Paused</span>
+          {% endif %}
+        </p>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <a href="{{ url_for('farmer.analytics') }}" class="btn btn-outline btn-sm">
+          <i class="ph ph-chart-bar"></i> Analytics
+        </a>
+        <form method="POST" action="{{ url_for('farmer.toggle_availability') }}">
+          <button type="submit" class="btn {% if profile.is_accepting_orders %}btn-danger{% else %}btn-success{% endif %} btn-sm">
+            {% if profile.is_accepting_orders %}Pause Orders{% else %}Accept Orders{% endif %}
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Profile completion banner -->
+    {% if not profile.is_profile_complete %}
+    <div class="card" style="border-color:var(--amber-500); margin-bottom:24px; background:var(--amber-100);">
+      <div class="card-body" style="display:flex; align-items:center; gap:16px;">
+        <div style="font-size:28px;">⚠️</div>
+        <div style="flex:1;">
+          <div style="font-weight:700; color:var(--gray-900); margin-bottom:4px;">Complete your Farm Profile</div>
+          <div style="font-size:14px; color:var(--gray-600);">You must set your Farm Name and Location before listing products.</div>
+        </div>
+        <a href="{{ url_for('farmer.profile') }}" class="btn btn-warning btn-sm">Complete Profile →</a>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Live KPI strip (populated by /farmer/api/kpis) -->
+    <div class="stat-grid" style="margin-bottom:32px;" id="kpiStrip">
+
+      <div class="stat-card" id="kpi-card-revenue">
+        <div class="stat-icon stat-icon-green"><i class="ph ph-currency-dollar"></i></div>
+        <div class="stat-info">
+          <div class="stat-value" id="dash-revenue">…</div>
+          <div class="stat-label">Revenue (30d)</div>
+          <div class="kpi-trend" id="dash-revenue-trend"></div>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-icon stat-icon-blue"><i class="ph ph-receipt"></i></div>
+        <div class="stat-info">
+          <div class="stat-value" id="dash-orders">{{ pending_orders|length }}</div>
+          <div class="stat-label">Pending Orders</div>
+          <div class="kpi-trend flat">
+            <span id="dash-completed">{{ products_active }}</span> completed (30d)
+          </div>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-icon stat-icon-amber"><i class="ph ph-star"></i></div>
+        <div class="stat-info">
+          <div class="stat-value">{{ '%.1f'|format(profile.rating_avg|float) }}⭐</div>
+          <div class="stat-label">Average Rating</div>
+          <div class="kpi-trend flat">Based on {{ profile.ratings.count() }} buyer review{{ 's' if profile.ratings.count() != 1 else '' }}</div>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-icon stat-icon-blue"><i class="ph ph-plant"></i></div>
+        <div class="stat-info">
+          <div class="stat-value">{{ products_active }}</div>
+          <div class="stat-label">Active Products</div>
+          <div class="kpi-trend flat">of {{ total_products }} total</div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Revenue sparkline mini-card -->
+    <div class="card" style="margin-bottom:28px; padding:0; overflow:hidden;">
+      <div style="display:grid; grid-template-columns:1fr 1fr; min-height:120px;">
+        <div style="padding:20px 24px; border-right:1px solid var(--gray-100);">
+          <div style="font-size:12px; font-weight:600; color:var(--gray-500); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:6px;">
+            7-Day Revenue Trend
+          </div>
+          <div style="font-family:var(--font-display); font-size:24px; font-weight:700; color:var(--gray-900);" id="spark-revenue">…</div>
+          <div style="font-size:12px; color:var(--gray-400); margin-top:2px;" id="spark-change"></div>
+          <div class="sparkline-wrap">
+            <canvas id="sparklineRevenue"></canvas>
+          </div>
+        </div>
+        <div style="padding:20px 24px;">
+          <div style="font-size:12px; font-weight:600; color:var(--gray-500); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:6px;">
+            Stock Activity (7d)
+          </div>
+          <div style="font-family:var(--font-display); font-size:24px; font-weight:700; color:var(--gray-900);" id="spark-stock">…</div>
+          <div style="font-size:12px; color:var(--gray-400); margin-top:2px;">units harvested this week</div>
+          <div class="sparkline-wrap">
+            <canvas id="sparklineStock"></canvas>
+          </div>
+        </div>
+      </div>
+      <div style="border-top:1px solid var(--gray-100); padding:10px 24px; background:var(--gray-50); display:flex; justify-content:space-between; align-items:center;">
+        <span style="font-size:12px; color:var(--gray-500);">Live data from your farm</span>
+        <a href="{{ url_for('farmer.analytics') }}" style="font-size:12px; font-weight:600; color:var(--blue-600);">
+          Full analytics →
+        </a>
+      </div>
+    </div>
+
+    <!-- Main content grid -->
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:24px; align-items:start;">
+
+      <!-- Pending Orders -->
+      <div>
+        <div class="section-header" style="margin-bottom:16px;">
+          <h2 class="section-title">
+            Incoming Orders
+            {% if pending_orders %}
+            <span style="background:var(--red-500);color:white;border-radius:99px;font-size:11px;padding:2px 8px;margin-left:6px;font-family:var(--font-ui);">
+              {{ pending_orders|length }}
+            </span>
+            {% endif %}
+          </h2>
+          <a href="{{ url_for('farmer.orders') }}" class="btn btn-ghost btn-sm">View all →</a>
+        </div>
+        {% if pending_orders %}
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          {% for vo in pending_orders[:5] %}
+          <div class="card">
+            <div class="card-body" style="padding:14px 16px;">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px;">
+                <div>
+                  <code style="font-size:13px; font-weight:700; color:var(--blue-700);">
+                    #{{ vo.vendor_order_id[:8].upper() }}
+                  </code>
+                  <div style="font-size:12px; color:var(--gray-500); margin-top:2px;">
+                    {{ vo.created_at.strftime('%b %d, %H:%M') }}
+                    · Buyer: {{ vo.master_order.buyer.full_name.split()[0] }}
+                  </div>
+                </div>
+                <div style="text-align:right;">
+                  <span class="badge badge-{{ vo.current_status.name|lower }}">{{ vo.current_status.name }}</span>
+                  <div style="font-family:var(--font-display); font-size:16px; font-weight:700; color:var(--blue-800); margin-top:4px;">
+                    ${{ '%.2f'|format(vo.subtotal|float) }}
+                  </div>
+                </div>
+              </div>
+              <div style="font-size:12px; color:var(--gray-600); margin-bottom:10px; line-height:1.6;">
+                {% for item in vo.order_items %}
+                  {{ item.quantity_ordered }} {{ item.product.unit_type }} {{ item.product.name }}{% if not loop.last %}, {% endif %}
+                {% endfor %}
+              </div>
+              {% if vo.current_status.name == 'Pending' %}
+              <div style="display:flex; gap:8px;">
+                <form method="POST" action="{{ url_for('farmer.order_accept', vo_id=vo.vendor_order_id) }}" style="flex:1;">
+                  <button type="submit" class="btn btn-success btn-sm btn-full">✓ Accept</button>
+                </form>
+                <form method="POST" action="{{ url_for('farmer.order_reject', vo_id=vo.vendor_order_id) }}"
+                      onsubmit="return confirm('Reject this order? Stock will be restored.')" style="flex:1;">
+                  <button type="submit" class="btn btn-danger btn-sm btn-full">✗ Reject</button>
+                </form>
+              </div>
+              {% endif %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state" style="padding:32px 20px; background:var(--white); border-radius:var(--radius-lg); border:1px solid var(--gray-200);">
+          <div class="empty-state-icon" style="font-size:32px;"><i class="ph ph-clipboard-text"></i></div>
+          <div class="empty-state-title" style="font-size:15px;">No pending orders</div>
+          <div class="empty-state-text" style="font-size:13px;">New orders will appear here instantly.</div>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Right column: Inventory + Low Stock -->
+      <div>
+        <div class="section-header" style="margin-bottom:16px;">
+          <h2 class="section-title">Recent Inventory</h2>
+          <a href="{{ url_for('farmer.inventory') }}" class="btn btn-ghost btn-sm">Log stock →</a>
+        </div>
+        {% if recent_logs %}
+        <div class="card" style="margin-bottom:16px;">
+          <div class="table-wrap" style="border:none; border-radius:0;">
+            <table>
+              <thead><tr><th>Product</th><th>Δ</th><th>Reason</th><th>Date</th></tr></thead>
+              <tbody>
+                {% for log in recent_logs %}
+                <tr>
+                  <td style="font-size:13px; font-weight:500;">{{ log.product.name }}</td>
+                  <td style="font-weight:700; color:{% if log.change_amount >= 0 %}var(--green-500){% else %}var(--red-500){% endif %}; font-size:13px;">
+                    {% if log.change_amount >= 0 %}+{% endif %}{{ log.change_amount }}
+                  </td>
+                  <td><span class="badge log-{{ log.reason|lower }}" style="font-size:10px;">{{ log.reason }}</span></td>
+                  <td style="font-size:11px; color:var(--gray-400);">{{ log.created_at.strftime('%b %d') }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        {% else %}
+        <div class="empty-state" style="padding:24px; background:var(--white); border-radius:var(--radius-lg); border:1px solid var(--gray-200); margin-bottom:16px;">
+          <div class="empty-state-title" style="font-size:14px;">No inventory logs yet</div>
+          <div class="empty-state-text" style="font-size:12px;">Add products and log your first harvest.</div>
+        </div>
+        {% endif %}
+
+        <!-- Low-stock alert widget -->
+        <div class="card" id="lowStockWidget" style="display:none;">
+          <div class="card-header" style="padding-bottom:10px; border-bottom:1px solid var(--gray-100);">
+            <div style="font-weight:700; font-size:14px; color:var(--amber-500);">
+              ⚠️ Low Stock Alerts
+            </div>
+          </div>
+          <div class="card-body" id="lowStockWidgetBody" style="padding:12px 16px;"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+Chart.defaults.font.family = "'DM Sans', system-ui, sans-serif";
+Chart.defaults.plugins.legend.display = false;
+
+/* ── Sparkline helper ─────────────────────────────────────────── */
+function renderSparkline(canvasId, labels, values, color) {
+  const ctx = document.getElementById(canvasId);
+  if (!ctx) return;
+  new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        data: values,
+        borderColor: color,
+        backgroundColor: color.replace(')', ', 0.12)').replace('rgb', 'rgba'),
+        borderWidth: 2,
+        pointRadius: 0,
+        fill: true,
+        tension: 0.4,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: { duration: 600 },
+      plugins: { tooltip: { enabled: false } },
+      scales: { x: { display: false }, y: { display: false } },
+    }
+  });
+}
+
+/* ── Load KPIs + sparklines ───────────────────────────────────── */
+async function loadDashboardData() {
+  try {
+    const [kpiRes, spark7Res] = await Promise.all([
+      fetch('/farmer/api/kpis', { credentials: 'include' }),
+      fetch('/farmer/api/analytics?days=7', { credentials: 'include' }),
+    ]);
+    if (!kpiRes.ok || !spark7Res.ok) return;
+
+    const kpi   = await kpiRes.json();
+    const spark = await spark7Res.json();
+
+    /* KPI strip */
+    const rev = kpi.kpis.total_revenue;
+    const el  = document.getElementById('dash-revenue');
+    if (el) el.textContent = `$${rev.toLocaleString('en-US', {minimumFractionDigits:2})}`;
+
+    const trend = document.getElementById('dash-revenue-trend');
+    if (trend) {
+      const pct = kpi.kpis.revenue_change_pct;
+      const up  = pct >= 0;
+      trend.textContent = `${up ? '▲' : '▼'} ${Math.abs(pct)}% vs last period`;
+      trend.className   = `kpi-trend ${up ? 'up' : 'down'}`;
+    }
+
+    const comp = document.getElementById('dash-completed');
+    if (comp) comp.textContent = kpi.kpis.completed_orders;
+
+    /* Sparkline — revenue (7d) */
+    const revTrend = spark.revenue_trend;
+    const totalSparkRev = revTrend.values.reduce((a,b)=>a+b,0);
+    const sparkRevEl = document.getElementById('spark-revenue');
+    if (sparkRevEl) sparkRevEl.textContent = `$${totalSparkRev.toFixed(2)}`;
+    const chEl = document.getElementById('spark-change');
+    if (chEl) {
+      const w = kpi.weekly;
+      const up = w.change_pct >= 0;
+      chEl.innerHTML = `<span style="color:${up?'#22c55e':'#ef4444'}">${up?'▲':'▼'} ${Math.abs(w.change_pct)}%</span> vs last week`;
+    }
+    renderSparkline('sparklineRevenue', revTrend.labels, revTrend.values, '#2563eb');
+
+    /* Sparkline — stock (7d) */
+    const st = spark.stock_timeline;
+    const totalHarvested = st.harvest.reduce((a,b)=>a+b,0);
+    const sparkStEl = document.getElementById('spark-stock');
+    if (sparkStEl) sparkStEl.textContent = `${totalHarvested.toFixed(1)}`;
+    renderSparkline('sparklineStock', st.labels, st.harvest, '#22c55e');
+
+    /* Low stock alerts widget */
+    const alerts = kpi.alerts;
+    const widget = document.getElementById('lowStockWidget');
+    const body   = document.getElementById('lowStockWidgetBody');
+    if (widget && body && alerts.length > 0) {
+      widget.style.display = 'block';
+      body.innerHTML = alerts.slice(0,4).map(a => `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--gray-100);">
+          <span style="font-size:13px;font-weight:500;">${a.name}</span>
+          <span style="font-size:12px;font-weight:700;color:${a.urgency==='critical'?'var(--red-500)':'var(--amber-500)'};">
+            ${a.stock} ${a.unit}
+          </span>
+        </div>`).join('') +
+        (alerts.length > 4
+          ? `<div style="text-align:center;padding-top:8px;font-size:12px;color:var(--gray-500);">+${alerts.length-4} more — <a href="/farmer/analytics">view all</a></div>`
+          : '');
+    }
+
+  } catch (e) {
+    console.warn('[Dashboard] KPI load failed:', e);
+  }
+}
+
+loadDashboardData();
+</script>
+{% endblock %}

@@ -1,0 +1,684 @@
+{% extends 'base.html' %}
+{% block title %}Delivery Tracking — Coming Soon · AgriDirect{% endblock %}
+
+{% block head %}
+<style>
+/* ── Tracking Soon page ─────────────────────────────────── */
+@import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&display=swap');
+
+:root {
+  --green-farm:  #16a34a;
+  --green-light: #22c55e;
+  --blue-deep:   #1e3a5f;
+  --blue-mid:    #2563eb;
+  --amber:       #f59e0b;
+  --teal:        #0d9488;
+  --cream:       #fafaf7;
+  --ink:         #0f172a;
+  --muted:       #64748b;
+}
+
+.tracking-page {
+  min-height: calc(100vh - 64px);
+  background: var(--cream);
+  position: relative;
+  overflow: hidden;
+}
+
+/* ── Hero section ─── */
+.tracking-hero {
+  position: relative;
+  padding: 80px 0 64px;
+  text-align: center;
+  background: linear-gradient(160deg, #0f2a1a 0%, #1e3a5f 50%, #0d2137 100%);
+  overflow: hidden;
+}
+
+/* Animated map grid overlay */
+.tracking-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(34,197,94,0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(34,197,94,0.06) 1px, transparent 1px);
+  background-size: 48px 48px;
+  animation: grid-shift 20s linear infinite;
+}
+
+@keyframes grid-shift {
+  0%   { transform: translate(0,0); }
+  100% { transform: translate(48px, 48px); }
+}
+
+/* Pulsing location pins */
+.pin-cluster {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.pin {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--green-light);
+  box-shadow: 0 0 0 0 rgba(34,197,94,0.5);
+  animation: ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.pin::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(34,197,94,0.35);
+}
+
+.pin:nth-child(1) { top: 22%; left: 18%; animation-delay: 0s; }
+.pin:nth-child(2) { top: 55%; left: 72%; animation-delay: 0.6s; background: var(--amber); box-shadow: 0 0 0 0 rgba(245,158,11,0.5); }
+.pin:nth-child(3) { top: 35%; left: 48%; animation-delay: 1.1s; }
+.pin:nth-child(4) { top: 68%; left: 30%; animation-delay: 0.3s; background: var(--teal); box-shadow: 0 0 0 0 rgba(13,148,136,0.5); }
+.pin:nth-child(5) { top: 18%; left: 78%; animation-delay: 0.8s; }
+
+@keyframes ping {
+  0%   { box-shadow: 0 0 0 0 currentColor; }
+  75%  { box-shadow: 0 0 0 16px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+/* Route line SVG  */
+.route-line {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+  opacity: 0.18;
+}
+
+.tracking-hero .container { position: relative; z-index: 2; }
+
+.tracking-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(34,197,94,0.15);
+  border: 1px solid rgba(34,197,94,0.3);
+  color: var(--green-light);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 6px 14px;
+  border-radius: 99px;
+  margin-bottom: 24px;
+}
+
+.tracking-hero h1 {
+  font-family: 'DM Serif Display', Georgia, serif;
+  font-size: clamp(36px, 6vw, 64px);
+  color: white;
+  line-height: 1.1;
+  margin-bottom: 20px;
+  text-wrap: balance;
+}
+
+.tracking-hero h1 em {
+  font-style: italic;
+  color: var(--green-light);
+}
+
+.tracking-hero p {
+  font-size: 17px;
+  color: rgba(255,255,255,0.68);
+  max-width: 520px;
+  margin: 0 auto 36px;
+  line-height: 1.7;
+}
+
+/* Tracking ID pill */
+.tracking-id-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 12px;
+  padding: 12px 20px;
+  font-family: 'Courier New', monospace;
+  font-size: 14px;
+  color: rgba(255,255,255,0.85);
+  margin-bottom: 40px;
+  backdrop-filter: blur(10px);
+}
+
+.tracking-id-pill .label {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--green-light);
+  padding-right: 10px;
+  border-right: 1px solid rgba(255,255,255,0.15);
+}
+
+.tracking-id-pill .status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--amber);
+  animation: pulse-dot 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; transform: scale(1);    }
+  50%       { opacity: 0.5; transform: scale(0.8); }
+}
+
+/* CTA row */
+.hero-cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+.btn-hero-primary {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 13px 28px;
+  background: var(--green-light);
+  color: #0f2a1a;
+  font-weight: 700; font-size: 14px;
+  border-radius: 10px;
+  text-decoration: none;
+  transition: all 0.2s;
+  border: none; cursor: pointer;
+}
+.btn-hero-primary:hover { background: #86efac; transform: translateY(-1px); }
+
+.btn-hero-ghost {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 13px 28px;
+  background: rgba(255,255,255,0.08);
+  color: white;
+  font-weight: 600; font-size: 14px;
+  border-radius: 10px;
+  text-decoration: none;
+  border: 1px solid rgba(255,255,255,0.2);
+  transition: all 0.2s;
+}
+.btn-hero-ghost:hover { background: rgba(255,255,255,0.15); }
+
+/* ── Features grid ─── */
+.features-section {
+  padding: 80px 0;
+  background: white;
+}
+
+.section-eyebrow {
+  font-size: 12px; font-weight: 700; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--green-farm);
+  margin-bottom: 12px;
+}
+
+.section-title {
+  font-family: 'DM Serif Display', serif;
+  font-size: clamp(28px, 4vw, 44px);
+  color: var(--ink);
+  margin-bottom: 16px;
+  line-height: 1.15;
+}
+
+.section-subtitle {
+  font-size: 16px; color: var(--muted);
+  max-width: 580px; line-height: 1.7;
+  margin-bottom: 56px;
+}
+
+.features-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 24px;
+}
+
+.feature-card {
+  position: relative;
+  background: var(--cream);
+  border: 1px solid #e8e8e2;
+  border-radius: 18px;
+  padding: 28px;
+  overflow: hidden;
+  transition: box-shadow 0.25s, transform 0.25s;
+}
+.feature-card:hover {
+  box-shadow: 0 12px 40px rgba(0,0,0,0.08);
+  transform: translateY(-3px);
+}
+
+.feature-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: var(--accent, var(--blue-mid));
+}
+
+.feature-card[data-accent="green"]  { --accent: var(--green-light); }
+.feature-card[data-accent="amber"]  { --accent: var(--amber); }
+.feature-card[data-accent="teal"]   { --accent: var(--teal); }
+.feature-card[data-accent="blue"]   { --accent: var(--blue-mid); }
+.feature-card[data-accent="purple"] { --accent: #8b5cf6; }
+.feature-card[data-accent="rose"]   { --accent: #f43f5e; }
+
+.feature-icon {
+  width: 52px; height: 52px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 14px;
+  font-size: 26px;
+  margin-bottom: 18px;
+  background: rgba(var(--accent-rgb, 37,99,235), 0.09);
+}
+
+.feature-card[data-accent="green"]  .feature-icon { background: rgba(34,197,94,0.1); }
+.feature-card[data-accent="amber"]  .feature-icon { background: rgba(245,158,11,0.1); }
+.feature-card[data-accent="teal"]   .feature-icon { background: rgba(13,148,136,0.1); }
+.feature-card[data-accent="blue"]   .feature-icon { background: rgba(37,99,235,0.1); }
+.feature-card[data-accent="purple"] .feature-icon { background: rgba(139,92,246,0.1); }
+.feature-card[data-accent="rose"]   .feature-icon { background: rgba(244,63,94,0.1); }
+
+.feature-tag {
+  display: inline-block;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.08em;
+  text-transform: uppercase; padding: 3px 8px;
+  border-radius: 5px;
+  background: rgba(37,99,235,0.1); color: var(--blue-mid);
+  margin-bottom: 10px;
+}
+.feature-card[data-accent="green"]  .feature-tag { background:rgba(34,197,94,0.1);  color:var(--green-farm); }
+.feature-card[data-accent="amber"]  .feature-tag { background:rgba(245,158,11,0.1); color:#b45309; }
+.feature-card[data-accent="teal"]   .feature-tag { background:rgba(13,148,136,0.1); color:var(--teal); }
+.feature-card[data-accent="purple"] .feature-tag { background:rgba(139,92,246,0.1); color:#7c3aed; }
+.feature-card[data-accent="rose"]   .feature-tag { background:rgba(244,63,94,0.1);  color:#be123c; }
+
+.feature-card h3 {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 17px; font-weight: 700;
+  color: var(--ink); margin-bottom: 8px;
+}
+
+.feature-card p {
+  font-size: 14px; color: var(--muted);
+  line-height: 1.65;
+}
+
+.feature-card ul {
+  list-style: none; padding: 0; margin: 12px 0 0;
+}
+.feature-card ul li {
+  font-size: 13px; color: var(--muted);
+  padding: 4px 0;
+  display: flex; align-items: flex-start; gap: 7px;
+}
+.feature-card ul li::before {
+  content: '→';
+  color: var(--accent, var(--blue-mid));
+  font-weight: 700;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+/* ── Timeline section ─── */
+.timeline-section {
+  padding: 72px 0;
+  background: linear-gradient(180deg, #f0fdf4 0%, white 100%);
+}
+
+.timeline {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0;
+  position: relative;
+  margin-top: 48px;
+}
+
+.timeline::before {
+  content: '';
+  position: absolute;
+  top: 28px; left: 10%; right: 10%;
+  height: 2px;
+  background: linear-gradient(90deg, var(--green-light), var(--blue-mid), #8b5cf6);
+  opacity: 0.3;
+}
+
+.timeline-step {
+  text-align: center;
+  padding: 0 16px;
+  position: relative;
+}
+
+.timeline-dot {
+  width: 56px; height: 56px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24px;
+  margin: 0 auto 16px;
+  position: relative;
+  z-index: 2;
+}
+
+.timeline-step:nth-child(1) .timeline-dot { background: #dcfce7; }
+.timeline-step:nth-child(2) .timeline-dot { background: #dbeafe; }
+.timeline-step:nth-child(3) .timeline-dot { background: #ede9fe; }
+.timeline-step:nth-child(4) .timeline-dot { background: #fef3c7; }
+
+.timeline-step h4 {
+  font-size: 14px; font-weight: 700; color: var(--ink);
+  margin-bottom: 6px;
+}
+
+.timeline-step p {
+  font-size: 12px; color: var(--muted); line-height: 1.5;
+}
+
+.timeline-step .phase-label {
+  font-size: 10px; font-weight: 700; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--muted);
+  margin-bottom: 8px;
+}
+
+/* ── Bottom CTA ─── */
+.bottom-cta {
+  background: linear-gradient(135deg, #0f2a1a 0%, #1e3a5f 100%);
+  padding: 72px 0;
+  text-align: center;
+}
+
+.bottom-cta h2 {
+  font-family: 'DM Serif Display', serif;
+  font-size: 36px; color: white; margin-bottom: 14px;
+}
+.bottom-cta p {
+  font-size: 16px; color: rgba(255,255,255,0.62); margin-bottom: 32px;
+}
+
+/* Early access chip */
+.early-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(34,197,94,0.12);
+  border: 1px solid rgba(34,197,94,0.25);
+  border-radius: 99px; padding: 5px 12px;
+  font-size: 12px; font-weight: 600; color: var(--green-light);
+  margin-bottom: 20px;
+}
+
+/* Animated truck */
+@keyframes truck-ride {
+  0%   { transform: translateX(-60px); opacity: 0; }
+  10%  { opacity: 1; }
+  90%  { opacity: 1; }
+  100% { transform: translateX(60px);  opacity: 0; }
+}
+.truck-anim {
+  font-size: 28px;
+  display: inline-block;
+  animation: truck-ride 3.5s ease-in-out infinite;
+}
+
+/* Responsive */
+@media (max-width: 640px) {
+  .tracking-hero { padding: 56px 0 48px; }
+  .timeline::before { display: none; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="tracking-page">
+
+  <!-- ── Hero ─────────────────────────────────────────────── -->
+  <section class="tracking-hero">
+
+    <!-- Animated background elements -->
+    <div class="pin-cluster">
+      <div class="pin"></div>
+      <div class="pin"></div>
+      <div class="pin"></div>
+      <div class="pin"></div>
+      <div class="pin"></div>
+    </div>
+
+    <!-- Decorative route SVG -->
+    <svg class="route-line" viewBox="0 0 1200 400" preserveAspectRatio="xMidYMid slice">
+      <path d="M100,300 C200,100 400,350 600,200 C800,50 1000,300 1100,150"
+            fill="none" stroke="#22c55e" stroke-width="2" stroke-dasharray="12 8"/>
+    </svg>
+
+    <div class="container">
+      <div class="tracking-badge">
+        🚀 &nbsp; Coming Soon
+      </div>
+
+      <h1>
+        Delivery Tracking<br>
+        <em>Powered by Geofencing</em>
+      </h1>
+
+      <p>
+        Real-time order tracking with geo-fence alerts, live delivery partner
+        maps, and automated status updates — connecting farmers and buyers
+        from harvest to doorstep.
+      </p>
+
+      {% if tracking_id %}
+      <div class="tracking-id-pill">
+        <span class="label">Tracking ID</span>
+        <span>{{ tracking_id[:20].upper() }}…</span>
+        <span class="status-dot" title="Pending activation"></span>
+        <span style="font-size:11px; font-family:'DM Sans',sans-serif;
+                     color:rgba(255,255,255,0.4);">Activates soon</span>
+      </div>
+      {% endif %}
+
+      <div class="hero-cta">
+        <a href="{{ url_for('farmer.orders') if current_user.is_authenticated and current_user.has_role('Farmer')
+                   else url_for('buyer.orders') if current_user.is_authenticated
+                   else url_for('main.index') }}"
+           class="btn-hero-ghost">
+          ← Back to Orders
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Feature showcase ──────────────────────────────────── -->
+  <section class="features-section">
+    <div class="container">
+
+      <div class="section-eyebrow">What's Coming</div>
+      <h2 class="section-title">
+        A Complete Delivery<br>Intelligence Platform
+      </h2>
+      <p class="section-subtitle">
+        Built for the direct-to-consumer agriculture model — where timing,
+        freshness, and trust are everything.
+      </p>
+
+      <div class="features-grid">
+
+        <!-- Geo-fencing alerts -->
+        <div class="feature-card" data-accent="green">
+          <div class="feature-icon">📍</div>
+          <div class="feature-tag">Core Feature</div>
+          <h3>Geo-Fence Trigger Alerts</h3>
+          <p>
+            Automatic notifications fired the moment a delivery enters
+            or exits a defined geographic boundary.
+          </p>
+          <ul>
+            <li>Farmer gets notified when delivery leaves their farm</li>
+            <li>Buyer receives "5 km away" alert automatically</li>
+            <li>Custom radius zones per delivery address</li>
+            <li>Missed delivery alerts with re-schedule prompts</li>
+          </ul>
+        </div>
+
+        <!-- Delivery partner network -->
+        <div class="feature-card" data-accent="blue">
+          <div class="feature-icon">🤝</div>
+          <div class="feature-tag">Network</div>
+          <h3>Delivery Partner Integration</h3>
+          <p>
+            A curated partner network of local couriers, agricultural
+            logistics providers, and cold-chain specialists.
+          </p>
+          <ul>
+            <li>Partner onboarding and rating system</li>
+            <li>Auto-assignment by proximity and load capacity</li>
+            <li>Cold-chain certified partner badges</li>
+            <li>Performance dashboards per partner</li>
+          </ul>
+        </div>
+
+        <!-- Live map & route tracking -->
+        <div class="feature-card" data-accent="teal">
+          <div class="feature-icon">🗺️</div>
+          <div class="feature-tag">Live Tracking</div>
+          <h3>Live Delivery Map</h3>
+          <p>
+            Interactive Mapbox-powered map showing real-time vehicle
+            position, estimated arrival, and route progress.
+          </p>
+          <ul>
+            <li>Driver location updated every 30 seconds</li>
+            <li>Turn-by-turn route visualisation</li>
+            <li>ETA recalculation on traffic changes</li>
+            <li>Shareable tracking link for buyer</li>
+          </ul>
+        </div>
+
+        <!-- Farmer delivery dashboard -->
+        <div class="feature-card" data-accent="amber">
+          <div class="feature-icon">🌾</div>
+          <div class="feature-tag">Farmer Tools</div>
+          <h3>Farmer Dispatch Dashboard</h3>
+          <p>
+            One-click handoff to delivery partners with full
+            shipment management from harvest to delivery confirmation.
+          </p>
+          <ul>
+            <li>Batch-assign multiple orders to one run</li>
+            <li>Print-ready packing slips and labels</li>
+            <li>Proof-of-delivery photo capture</li>
+            <li>Revenue impact of delivery speed</li>
+          </ul>
+        </div>
+
+        <!-- Buyer transparency -->
+        <div class="feature-card" data-accent="purple">
+          <div class="feature-icon">📱</div>
+          <div class="feature-tag">Buyer Experience</div>
+          <h3>Buyer Transparency Suite</h3>
+          <p>
+            Give buyers full visibility into their order journey —
+            from the farm gate to their front door.
+          </p>
+          <ul>
+            <li>SMS + email alerts at every status milestone</li>
+            <li>Delivery window selection at checkout</li>
+            <li>One-tap delivery re-scheduling</li>
+            <li>Post-delivery quality rating with photo</li>
+          </ul>
+        </div>
+
+        <!-- Analytics & Insights -->
+        <div class="feature-card" data-accent="rose">
+          <div class="feature-icon">📊</div>
+          <div class="feature-tag">Intelligence</div>
+          <h3>Logistics Analytics</h3>
+          <p>
+            Data-driven insights for farmers, delivery partners, and
+            the AgriDirect platform to optimise the supply chain.
+          </p>
+          <ul>
+            <li>Average delivery time per region / product type</li>
+            <li>Spoilage correlation with delivery delays</li>
+            <li>Partner SLA compliance tracking</li>
+            <li>CO₂ footprint per delivery route</li>
+          </ul>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Roadmap timeline ──────────────────────────────────── -->
+  <section class="timeline-section">
+    <div class="container">
+
+      <div class="section-eyebrow">Rollout Plan</div>
+      <h2 class="section-title">How We're Building It</h2>
+
+      <div class="timeline">
+
+        <div class="timeline-step">
+          <div class="timeline-dot">🌱</div>
+          <div class="phase-label">Phase 1</div>
+          <h4>Core Tracking</h4>
+          <p>Tracking IDs, status milestones, and basic buyer notifications.</p>
+        </div>
+
+        <div class="timeline-step">
+          <div class="timeline-dot">📍</div>
+          <div class="phase-label">Phase 2</div>
+          <h4>Geo-Fencing</h4>
+          <p>GPS integration, custom geo-fence zones, and automated trigger alerts.</p>
+        </div>
+
+        <div class="timeline-step">
+          <div class="timeline-dot">🤝</div>
+          <div class="phase-label">Phase 3</div>
+          <h4>Partner Network</h4>
+          <p>Delivery partner onboarding, auto-assignment engine, and SLA tracking.</p>
+        </div>
+
+        <div class="timeline-step">
+          <div class="timeline-dot">🚀</div>
+          <div class="phase-label">Phase 4</div>
+          <h4>Full Platform</h4>
+          <p>Live maps, analytics dashboards, CO₂ reporting, and mobile app.</p>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Bottom CTA ─────────────────────────────────────────── -->
+  <section class="bottom-cta">
+    <div class="container">
+      <div class="truck-anim">🚚</div>
+      <div class="early-chip">
+        🌿 &nbsp; Built for Farmers First
+      </div>
+      <h2>Your produce, tracked<br>from field to fork.</h2>
+      <p>
+        We're building this with the AgriDirect community. <br>
+        Every farmer and buyer on this platform will get access on launch day.
+      </p>
+      <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+        <a href="{{ url_for('farmer.dashboard') if current_user.is_authenticated
+                   and current_user.has_role('Farmer')
+                   else url_for('buyer.orders') if current_user.is_authenticated
+                   else url_for('main.index') }}"
+           class="btn-hero-primary">
+          ← Return to Dashboard
+        </a>
+        <a href="{{ url_for('farmer.orders') if current_user.is_authenticated
+                   and current_user.has_role('Farmer')
+                   else url_for('buyer.orders') if current_user.is_authenticated
+                   else url_for('main.index') }}"
+           class="btn-hero-ghost">
+          View My Orders
+        </a>
+      </div>
+    </div>
+  </section>
+
+</div>
+{% endblock %}

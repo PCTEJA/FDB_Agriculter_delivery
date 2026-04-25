@@ -1,0 +1,257 @@
+{% extends 'base.html' %}
+{% block title %}{{ farm.farm_name }} — AgriDirect{% endblock %}
+
+{% block head %}
+<link href="https://api.mapbox.com/mapbox-gl-js/v3.2.0/mapbox-gl.css" rel="stylesheet" />
+<script src="https://api.mapbox.com/mapbox-gl-js/v3.2.0/mapbox-gl.js" defer></script>
+{% endblock %}
+
+{% block content %}
+<div style="background:var(--white); border-bottom:1px solid var(--gray-200);">
+  <div class="container" style="padding-top:0; padding-bottom:0;">
+
+    <!-- Hero Banner -->
+    <div style="position:relative; height:220px; overflow:hidden; margin:0 -24px;">
+      <img
+        src="{{ farm.profile_image_url or 'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?w=1200&h=300&fit=crop&q=80' }}"
+        alt="{{ farm.farm_name }}"
+        style="width:100%; height:100%; object-fit:cover;"
+        onerror="this.src='https://images.unsplash.com/photo-1500937386664-56d1dfef3854?w=1200&h=300&fit=crop&q=80'"
+      />
+      <div style="position:absolute;inset:0;background:linear-gradient(to bottom, rgba(15,23,42,0.2) 0%, rgba(15,23,42,0.65) 100%);"></div>
+      <div style="position:absolute;bottom:0;left:0;right:0;padding:24px;">
+        <div style="color:rgba(255,255,255,0.8);font-size:13px;margin-bottom:6px;">
+          <a href="{{ url_for('buyer.discover') }}" style="color:rgba(255,255,255,0.7);">← Discover</a>
+        </div>
+        <h1 style="font-family:var(--font-display);font-size:28px;font-weight:700;color:var(--white);margin:0;">
+          {{ farm.farm_name }}
+        </h1>
+        <div style="display:flex;align-items:center;gap:14px;margin-top:8px;flex-wrap:wrap;">
+          <span style="color:rgba(255,255,255,0.85);font-size:14px;">
+            <i class="ph ph-map-pin"></i> {{ farm.address_text or 'Location on map' }}
+          </span>
+          <span style="color:var(--amber-400);font-weight:700;">⭐ {{ '%.1f'|format(farm.rating_avg|float) }}</span>
+          {% if farm.is_accepting_orders %}
+          <span style="background:rgba(34,197,94,0.2);color:#86efac;padding:3px 12px;border-radius:99px;font-size:12px;font-weight:700;">
+            ● Accepting Orders
+          </span>
+          {% else %}
+          <span style="background:rgba(255,255,255,0.15);color:rgba(255,255,255,0.5);padding:3px 12px;border-radius:99px;font-size:12px;font-weight:700;">
+            ● Not Accepting Orders
+          </span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="dashboard-wrap">
+  <div class="container">
+    <div style="display:grid; grid-template-columns:1fr 300px; gap:28px; align-items:start;">
+
+      <!-- Left: Products -->
+      <div>
+        {% if farm.bio %}
+        <div class="card" style="margin-bottom:24px;">
+          <div class="card-body" style="font-size:14px; color:var(--gray-600); line-height:1.8;">
+            {{ farm.bio }}
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- Category filter tabs -->
+        {% if categories %}
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:20px;">
+          <button class="btn btn-primary btn-sm cat-filter-btn active" data-cat="all"
+                  onclick="filterProducts('all', this)">All ({{ products|length }})</button>
+          {% for cat in categories %}
+          <button class="btn btn-ghost btn-sm cat-filter-btn" data-cat="{{ cat.category_id }}"
+                  onclick="filterProducts('{{ cat.category_id }}', this)">
+            {{ cat.icon or '' }} {{ cat.name }}
+          </button>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if products %}
+        <div class="product-grid" id="farmProductGrid">
+          {% for product in products %}
+          <div class="product-card" data-cat="{{ product.category_id }}">
+            <div class="product-image-wrap">
+              <img
+                src="{{ product.image_url or 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=400&h=250&fit=crop&q=70' }}"
+                alt="{{ product.name }}"
+                loading="lazy"
+                onerror="this.src='https://images.unsplash.com/photo-1542838132-92c53300491e?w=400&h=250&fit=crop&q=70'"
+              />
+              <span class="product-badge">{{ product.category.name if product.category else '' }}</span>
+            </div>
+            <div class="product-info">
+              <div class="product-name">{{ product.name }}</div>
+              {% if product.description %}
+              <div style="font-size:12px;color:var(--gray-500);margin-bottom:8px;line-height:1.5;">
+                {{ product.description[:70] }}{% if product.description|length > 70 %}…{% endif %}
+              </div>
+              {% endif %}
+              <div class="product-footer">
+                <div>
+                  <div class="product-price">${{ '%.2f'|format(product.price_per_unit|float) }}</div>
+                  <div class="product-unit">per {{ product.unit_type }}</div>
+                </div>
+                {% if farm.is_accepting_orders %}
+                <form method="POST" action="{{ url_for('buyer.cart_add') }}" style="display:flex;gap:4px;align-items:center;">
+                  <input type="hidden" name="product_id" value="{{ product.product_id }}" />
+                  <input type="number" name="quantity" value="1" min="1"
+                         max="{{ product.current_stock_quantity|int }}"
+                         style="width:52px;padding:4px 8px;border:1.5px solid var(--gray-200);border-radius:6px;font-size:13px;text-align:center;" />
+                  <button type="submit" class="btn btn-primary btn-sm">
+                    <i class="ph ph-shopping-cart"></i>
+                  </button>
+                </form>
+                {% else %}
+                <span style="font-size:12px;color:var(--gray-400);font-style:italic;">Unavailable</span>
+                {% endif %}
+              </div>
+              <div class="product-stock" style="margin-top:6px;">
+                <i class="ph ph-package"></i>
+                {{ product.current_stock_quantity }} {{ product.unit_type }} in stock
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+          <div class="empty-state-icon"><i class="ph ph-plant"></i></div>
+          <div class="empty-state-title">No products available right now</div>
+          <div class="empty-state-text">Check back soon as the farmer updates their harvest.</div>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Right: Farm info panel + mini-map -->
+      <div style="position:sticky; top:80px; display:flex; flex-direction:column; gap:16px;">
+
+        <!-- Quick stats -->
+        <div class="card">
+          <div class="card-body">
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+              <div style="text-align:center; padding:12px; background:var(--blue-50); border-radius:var(--radius-md);">
+                <div style="font-family:var(--font-display);font-size:22px;font-weight:700;color:var(--blue-800);">
+                  {{ '%.1f'|format(farm.rating_avg|float) }}
+                </div>
+                <div style="font-size:11px;color:var(--gray-500);margin-top:2px;">Rating</div>
+              </div>
+              <div style="text-align:center; padding:12px; background:var(--green-100); border-radius:var(--radius-md);">
+                <div style="font-family:var(--font-display);font-size:22px;font-weight:700;color:#15803d;">
+                  {{ products|length }}
+                </div>
+                <div style="font-size:11px;color:var(--gray-500);margin-top:2px;">Products</div>
+              </div>
+            </div>
+
+            <div style="margin-top:14px; padding-top:14px; border-top:1px solid var(--gray-100);">
+              <div style="font-size:13px; font-weight:600; margin-bottom:6px;">📍 Location</div>
+              <div style="font-size:13px; color:var(--gray-500); line-height:1.6;">
+                {{ farm.address_text or 'See map →' }}
+              </div>
+              {% if farm.latitude and farm.longitude %}
+              <a
+                href="https://www.google.com/maps/dir/?api=1&destination={{ farm.latitude }},{{ farm.longitude }}"
+                target="_blank"
+                class="btn btn-ghost btn-sm"
+                style="margin-top:10px; width:100%; justify-content:center;"
+              >
+                <i class="ph ph-navigation-arrow"></i> Get Directions
+              </a>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+
+        <!-- Mini map -->
+        {% if farm.latitude and farm.longitude and config.MAPBOX_PUBLIC_TOKEN %}
+        <div class="card" style="overflow:hidden;">
+          <div id="farm-mini-map" style="height:200px; width:100%;"></div>
+        </div>
+        {% elif farm.latitude and farm.longitude %}
+        <div class="card">
+          <div class="card-body" style="text-align:center; padding:20px; color:var(--gray-500); font-size:13px;">
+            <i class="ph ph-map" style="font-size:28px; opacity:0.3; display:block; margin-bottom:6px;"></i>
+            Map preview requires MAPBOX_PUBLIC_TOKEN<br/>
+            <code style="font-size:11px;">{{ '%.4f'|format(farm.latitude) }}, {{ '%.4f'|format(farm.longitude) }}</code>
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- Cart CTA -->
+        {% if session.get('cart', {})|length > 0 %}
+        <a href="{{ url_for('buyer.cart') }}" class="btn btn-primary btn-full">
+          <i class="ph ph-shopping-cart"></i>
+          View Cart ({{ session.get('cart', {})|length }} items)
+        </a>
+        {% endif %}
+
+        <!-- Back to discover -->
+        <a href="{{ url_for('buyer.discover') }}" class="btn btn-ghost btn-full btn-sm">
+          ← Back to Farm Map
+        </a>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Category filter tabs
+function filterProducts(catId, btn) {
+  document.querySelectorAll('.cat-filter-btn').forEach(b => {
+    b.classList.remove('active');
+    b.classList.add('btn-ghost');
+    b.classList.remove('btn-primary');
+  });
+  btn.classList.add('active', 'btn-primary');
+  btn.classList.remove('btn-ghost');
+
+  document.querySelectorAll('.product-card').forEach(card => {
+    card.style.display = (catId === 'all' || card.dataset.cat === catId) ? '' : 'none';
+  });
+}
+
+// Mini map
+{% if farm.latitude and farm.longitude and config.MAPBOX_PUBLIC_TOKEN %}
+(function() {
+  const LAT = {{ farm.latitude }};
+  const LNG = {{ farm.longitude }};
+
+  document.addEventListener('DOMContentLoaded', () => {
+    mapboxgl.accessToken = '{{ config.MAPBOX_PUBLIC_TOKEN }}';
+    const miniMap = new mapboxgl.Map({
+      container: 'farm-mini-map',
+      style:     'mapbox://styles/mapbox/light-v11',
+      center:    [LNG, LAT],
+      zoom:      13,
+      interactive: false,   // static thumbnail
+      attributionControl: false,
+    });
+
+    // Custom farm marker
+    const el = document.createElement('div');
+    el.style.cssText = `
+      width:32px; height:32px;
+      background:var(--blue-600);
+      border-radius:50% 50% 50% 0;
+      transform:rotate(-45deg);
+      border:3px solid white;
+      box-shadow:0 3px 10px rgba(37,99,235,0.5);
+    `;
+    new mapboxgl.Marker(el).setLngLat([LNG, LAT]).addTo(miniMap);
+  });
+})();
+{% endif %}
+</script>
+{% endblock %}

@@ -1,0 +1,122 @@
+{% extends 'base.html' %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block content %}
+<div class="dashboard-wrap">
+  <div class="container">
+    <div class="page-header" style="margin-bottom:28px;">
+      <h1 class="page-title">⚙️ Admin Dashboard</h1>
+      <p class="page-subtitle">Platform overview and management controls.</p>
+    </div>
+
+    <!-- Stats -->
+    <div class="stat-grid" style="margin-bottom:36px;">
+      <div class="stat-card">
+        <div class="stat-icon stat-icon-blue"><i class="ph ph-users"></i></div>
+        <div class="stat-info">
+          <div class="stat-value">{{ stats.total_users }}</div>
+          <div class="stat-label">Total Users</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon stat-icon-green"><i class="ph ph-farm"></i></div>
+        <div class="stat-info">
+          <div class="stat-value">{{ stats.total_farmers }}</div>
+          <div class="stat-label">Farmers</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon stat-icon-blue"><i class="ph ph-shopping-bag"></i></div>
+        <div class="stat-info">
+          <div class="stat-value">{{ stats.total_buyers }}</div>
+          <div class="stat-label">Buyers</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon stat-icon-green"><i class="ph ph-receipt"></i></div>
+        <div class="stat-info">
+          <div class="stat-value">{{ stats.total_orders }}</div>
+          <div class="stat-label">Total Orders</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon stat-icon-green"><i class="ph ph-currency-dollar"></i></div>
+        <div class="stat-info">
+          <div class="stat-value">${{ '%.0f'|format(stats.total_revenue) }}</div>
+          <div class="stat-label">Total Revenue (Paid)</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon stat-icon-amber"><i class="ph ph-clock"></i></div>
+        <div class="stat-info">
+          <div class="stat-value">{{ stats.pending_orders }}</div>
+          <div class="stat-label">Pending Orders</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon stat-icon-red"><i class="ph ph-warning-octagon"></i></div>
+        <div class="stat-info">
+          <div class="stat-value">{{ stats.fraud_alerts }}</div>
+          <div class="stat-label">Open Fraud Alerts</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:24px; align-items:start;">
+
+      <!-- Recent Orders -->
+      <div>
+        <div class="section-header" style="margin-bottom:16px;">
+          <h2 class="section-title">Recent Orders</h2>
+          <a href="{{ url_for('admin.orders') }}" class="btn btn-ghost btn-sm">View all →</a>
+        </div>
+        <div class="card">
+          <div class="table-wrap" style="border:none; border-radius:0;">
+            <table>
+              <thead><tr><th>Order</th><th>Buyer</th><th>Total</th><th>Status</th></tr></thead>
+              <tbody>
+                {% for order in recent_orders %}
+                <tr>
+                  <td><code>#{{ order.master_order_id[:8].upper() }}</code></td>
+                  <td style="font-size:13px;">{{ order.buyer.full_name.split()[0] }}</td>
+                  <td style="font-weight:600;">${{ '%.2f'|format(order.total_amount|float) }}</td>
+                  <td><span class="badge badge-{{ order.payment_status|lower }}">{{ order.payment_status }}</span></td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Fraud Alerts -->
+      <div>
+        <div class="section-header" style="margin-bottom:16px;">
+          <h2 class="section-title">🚨 Fraud Alerts</h2>
+          <a href="{{ url_for('admin.fraud_alerts') }}" class="btn btn-ghost btn-sm">View all →</a>
+        </div>
+        {% if recent_alerts %}
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          {% for alert in recent_alerts %}
+          <div class="card" style="border-color:{% if alert.is_resolved %}var(--gray-200){% else %}var(--amber-500){% endif %};">
+            <div class="card-body" style="padding:14px 16px; display:flex; gap:12px; align-items:flex-start;">
+              <div style="font-size:20px;">{{ '✅' if alert.is_resolved else '⚠️' }}</div>
+              <div style="flex:1;">
+                <div style="font-weight:600; font-size:13px; margin-bottom:2px;">{{ alert.alert_type }}</div>
+                <div style="font-size:12px; color:var(--gray-500);">{{ alert.description or '' }}</div>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state" style="padding:30px 20px;">
+          <div class="empty-state-icon" style="font-size:28px;"><i class="ph ph-shield-check"></i></div>
+          <div class="empty-state-title" style="font-size:14px;">No open alerts</div>
+        </div>
+        {% endif %}
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}

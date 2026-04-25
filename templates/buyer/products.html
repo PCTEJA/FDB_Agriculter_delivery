@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+{% block title %}Shop Products{% endblock %}
+{% block content %}
+<div class="dashboard-wrap">
+  <div class="container">
+    <div class="page-header">
+      <h1 class="page-title">🛒 Shop Fresh Produce</h1>
+      <p class="page-subtitle">Browse products from local farms near you.</p>
+    </div>
+
+    <!-- Search & Filters -->
+    <form method="GET" class="card" style="margin-bottom:28px;">
+      <div class="card-body">
+        <div style="display:grid; grid-template-columns:2fr 1fr 1fr 1fr auto; gap:12px; align-items:end;">
+          <div>
+            <label class="form-label">Search</label>
+            <input class="form-input" type="text" name="q" value="{{ filters.q or '' }}" placeholder="e.g. Tomatoes, Apples…" />
+          </div>
+          <div>
+            <label class="form-label">Category</label>
+            <select class="form-select" name="category_id">
+              <option value="">All</option>
+              {% for cat in categories %}
+              <option value="{{ cat.category_id }}" {% if filters.category_id == cat.category_id %}selected{% endif %}>{{ cat.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label class="form-label">Max Price ($)</label>
+            <input class="form-input" type="number" name="max_price" min="0" step="0.5"
+                   value="{{ filters.max_price or '' }}" placeholder="Any" />
+          </div>
+          <div>
+            <label class="form-label">Min Rating</label>
+            <select class="form-select" name="min_rating">
+              <option value="0">Any</option>
+              <option value="3">3+⭐</option>
+              <option value="4">4+⭐</option>
+            </select>
+          </div>
+          <button type="submit" class="btn btn-primary" style="margin-top:20px;">
+            <i class="ph ph-magnifying-glass"></i> Filter
+          </button>
+        </div>
+      </div>
+    </form>
+
+    {% if products %}
+    <div class="product-grid">
+      {% for product in products %}
+      <div class="product-card">
+        <div class="product-image-wrap">
+          <img
+            src="{{ product.image_url or 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=400&h=250&fit=crop&q=70' }}"
+            alt="{{ product.name }}"
+            loading="lazy"
+            onerror="this.src='https://images.unsplash.com/photo-1542838132-92c53300491e?w=400&h=250&fit=crop&q=70'"
+          />
+          <span class="product-badge">{{ product.category.name }}</span>
+        </div>
+        <div class="product-info">
+          <div class="product-name">{{ product.name }}</div>
+          <div class="product-farmer">🌾 {{ product.farmer_profile.farm_name }}</div>
+          {% if product.description %}
+          <div style="font-size:12px; color:var(--gray-500); margin-bottom:8px; line-height:1.5;">
+            {{ product.description[:80] }}{% if product.description|length > 80 %}…{% endif %}
+          </div>
+          {% endif %}
+          <div class="product-footer">
+            <div>
+              <div class="product-price">${{ '%.2f'|format(product.price_per_unit|float) }}</div>
+              <div class="product-unit">per {{ product.unit_type }}</div>
+            </div>
+            <form method="POST" action="{{ url_for('buyer.cart_add') }}" style="display:flex; gap:4px; align-items:center;">
+              <input type="hidden" name="product_id" value="{{ product.product_id }}" />
+              <input type="number" name="quantity" value="1" min="1"
+                     max="{{ product.current_stock_quantity|int }}"
+                     style="width:52px; padding:4px 8px; border:1.5px solid var(--gray-200); border-radius:6px; font-size:13px; text-align:center;" />
+              <button type="submit" class="btn btn-primary btn-sm">
+                <i class="ph ph-shopping-cart"></i>
+              </button>
+            </form>
+          </div>
+          <div class="product-stock" style="margin-top:6px;">
+            <i class="ph ph-package"></i>
+            {{ product.current_stock_quantity }} {{ product.unit_type }} in stock
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <div class="empty-state-icon"><i class="ph ph-plant"></i></div>
+      <div class="empty-state-title">No products found</div>
+      <div class="empty-state-text">Try clearing your filters or check back soon for new listings.</div>
+      <a href="{{ url_for('buyer.products') }}" class="btn btn-outline btn-sm">Clear Filters</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

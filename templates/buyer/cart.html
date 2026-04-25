@@ -1,0 +1,149 @@
+{% extends 'base.html' %}
+{% block title %}My Cart{% endblock %}
+{% block content %}
+<div class="dashboard-wrap">
+  <div class="container" style="max-width:860px;">
+    <div class="page-header">
+      <h1 class="page-title"><i class="ph ph-shopping-cart"></i> My Cart</h1>
+      <p class="page-subtitle">Review your items before checkout.</p>
+    </div>
+
+    {% if cart_items %}
+    <div style="display:grid; grid-template-columns:1fr 300px; gap:24px; align-items:start;">
+      <!-- Items -->
+      <div>
+        {% set current_farmer = namespace(id=None) %}
+        {% for item in cart_items %}
+          {% if item.product.farmer_profile_id != current_farmer.id %}
+            {% if not loop.first %}</div>{% endif %}
+            {% set current_farmer.id = item.product.farmer_profile_id %}
+            <div class="card" style="margin-bottom:16px;">
+              <div class="card-header" style="padding:14px 20px; border-bottom:1px solid var(--gray-100); background:var(--blue-50);">
+                <div style="display:flex; align-items:center; gap:8px; font-weight:600; font-size:14px; color:var(--blue-800);">
+                  <i class="ph ph-farm"></i>
+                  {{ item.product.farmer_profile.farm_name }}
+                </div>
+              </div>
+              <div style="padding:0 20px;">
+          {% endif %}
+            <div style="display:flex; align-items:center; gap:16px; padding:16px 0; border-bottom:1px solid var(--gray-100);">
+              <img
+                src="{{ item.product.image_url or 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=80&h=80&fit=crop' }}"
+                alt="{{ item.product.name }}"
+                style="width:64px; height:64px; border-radius:8px; object-fit:cover;"
+                onerror="this.src='https://images.unsplash.com/photo-1542838132-92c53300491e?w=80&h=80&fit=crop'"
+              />
+              <div style="flex:1;">
+                <div style="font-weight:600; font-size:15px;">{{ item.product.name }}</div>
+                <div style="font-size:13px; color:var(--gray-500);">${{ '%.2f'|format(item.product.price_per_unit|float) }} / {{ item.product.unit_type }}</div>
+              </div>
+              <!-- Quantity control -->
+              <form method="POST" action="{{ url_for('buyer.cart_update') }}"
+                    class="qty-form" data-no-disable style="display:flex; align-items:center; gap:0;">
+                <input type="hidden" name="product_id" value="{{ item.product.product_id }}" />
+                <input type="hidden" name="quantity"   class="qty-value" value="{{ item.quantity }}" />
+                <button type="button" class="qty-btn qty-dec"
+                        data-max="{{ item.product.current_stock_quantity|int }}"
+                        style="width:32px; height:32px; border:1px solid var(--gray-200); border-radius:6px 0 0 6px; background:var(--gray-50); font-size:18px; line-height:1; cursor:pointer;">−</button>
+                <input type="number" class="qty-display"
+                       value="{{ item.quantity }}" min="1"
+                       max="{{ item.product.current_stock_quantity|int }}"
+                       style="width:48px; height:32px; border-top:1px solid var(--gray-200); border-bottom:1px solid var(--gray-200); border-left:none; border-right:none; text-align:center; font-weight:600; font-size:14px; -moz-appearance:textfield;" />
+                <button type="button" class="qty-btn qty-inc"
+                        data-max="{{ item.product.current_stock_quantity|int }}"
+                        style="width:32px; height:32px; border:1px solid var(--gray-200); border-radius:0 6px 6px 0; background:var(--gray-50); font-size:18px; line-height:1; cursor:pointer;">+</button>
+              </form>
+              <div style="min-width:70px; text-align:right; font-weight:700; color:var(--blue-800);">${{ '%.2f'|format(item.subtotal) }}</div>
+              <form method="POST" action="{{ url_for('buyer.cart_remove', product_id=item.product.product_id) }}">
+                <button type="submit" class="btn btn-ghost btn-sm" style="color:var(--red-500); padding:4px 8px;" title="Remove">
+                  <i class="ph ph-trash"></i>
+                </button>
+              </form>
+            </div>
+        {% endfor %}
+              </div>
+            </div>
+
+        <!-- Clear cart -->
+        <form method="POST" action="{{ url_for('buyer.cart_clear') }}" onsubmit="return confirm('Clear your entire cart?')">
+          <button type="submit" class="btn btn-ghost btn-sm" style="color:var(--red-500);">
+            <i class="ph ph-trash"></i> Clear entire cart
+          </button>
+        </form>
+      </div>
+
+      <!-- Order Summary -->
+      <div class="card" style="position:sticky; top:80px;">
+        <div class="card-header" style="padding-bottom:14px; border-bottom:1px solid var(--gray-100);">
+          <div class="card-title">Order Summary</div>
+        </div>
+        <div class="card-body">
+          <div style="display:flex; justify-content:space-between; margin-bottom:10px; font-size:14px;">
+            <span style="color:var(--gray-500);">Subtotal ({{ cart_items|length }} item(s))</span>
+            <span style="font-weight:600;">${{ '%.2f'|format(total) }}</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; margin-bottom:10px; font-size:14px;">
+            <span style="color:var(--gray-500);">Delivery fee</span>
+            <span style="color:var(--green-500); font-weight:600;">FREE</span>
+          </div>
+          <div style="border-top:1px solid var(--gray-200); padding-top:12px; display:flex; justify-content:space-between;">
+            <span style="font-weight:700; font-size:15px;">Total</span>
+            <span style="font-family:var(--font-display); font-size:22px; font-weight:700; color:var(--blue-800);">${{ '%.2f'|format(total) }}</span>
+          </div>
+          <a href="{{ url_for('buyer.checkout') }}" class="btn btn-primary btn-full" style="margin-top:16px;">
+            <i class="ph ph-lock"></i> Proceed to Checkout
+          </a>
+          <a href="{{ url_for('buyer.products') }}" class="btn btn-ghost btn-full btn-sm" style="margin-top:8px;">Continue Shopping</a>
+        </div>
+      </div>
+    </div>
+
+    {% else %}
+    <div class="empty-state">
+      <div class="empty-state-icon"><i class="ph ph-shopping-cart"></i></div>
+      <div class="empty-state-title">Your cart is empty</div>
+      <div class="empty-state-text">Add fresh products from local farms to get started.</div>
+      <a href="{{ url_for('buyer.products') }}" class="btn btn-primary">Start Shopping</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+/* Hide browser spin-arrows on the qty display input */
+document.head.insertAdjacentHTML('beforeend',
+  '<style>.qty-display::-webkit-outer-spin-button,.qty-display::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}</style>'
+);
+
+document.querySelectorAll('.qty-form').forEach(function (form) {
+  var decBtn  = form.querySelector('.qty-dec');
+  var incBtn  = form.querySelector('.qty-inc');
+  var display = form.querySelector('.qty-display');
+  var hidden  = form.querySelector('.qty-value');
+  var max     = parseInt(incBtn.dataset.max, 10) || 9999;
+
+  function syncAndSubmit(newVal) {
+    var v = Math.max(0, Math.min(newVal, max));
+    display.value = v;
+    hidden.value  = v;
+    form.submit();
+  }
+
+  decBtn.addEventListener('click', function () {
+    syncAndSubmit(parseInt(display.value, 10) - 1);
+  });
+
+  incBtn.addEventListener('click', function () {
+    syncAndSubmit(parseInt(display.value, 10) + 1);
+  });
+
+  /* Allow typing a quantity directly; submit on Enter or blur */
+  display.addEventListener('change', function () {
+    var v = parseInt(this.value, 10);
+    if (isNaN(v)) v = 1;
+    syncAndSubmit(v);
+  });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block title %}Register as {{ role }}{% endblock %}
+{% block content %}
+<div class="auth-page">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <a href="{{ url_for('main.index') }}" class="brand"><span class="brand-leaf">🌿</span><span class="brand-name">Agri<strong>Direct</strong></span></a>
+    </div>
+    <h1 class="auth-title">
+      {% if role == 'Farmer' %}Join as a Farmer 🌾{% else %}Join as a Buyer 🛒{% endif %}
+    </h1>
+    <p class="auth-subtitle">Fill in your details to create your account.</p>
+
+    <form method="POST">
+      <div class="form-group">
+        <label class="form-label">Full Name</label>
+        <input class="form-input" type="text" name="full_name" placeholder="Jane Doe" required />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <input class="form-input" type="email" name="email" placeholder="you@example.com" required />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Phone Number</label>
+        <input class="form-input" type="tel" name="phone_number" placeholder="+1 555 000 0000" required />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input class="form-input" type="password" name="password" placeholder="Min. 8 characters" required minlength="8" />
+        <div class="form-hint">Use at least 8 characters with a mix of letters and numbers.</div>
+      </div>
+
+      {% if role == 'Farmer' %}
+      <div class="card" style="background:var(--blue-50); border-color:var(--blue-200); padding:14px 16px; margin-bottom:20px; border-radius:10px;">
+        <div style="display:flex; gap:8px; align-items:flex-start; font-size:13px; color:var(--blue-800);">
+          <i class="ph ph-info" style="margin-top:1px; flex-shrink:0;"></i>
+          After registering you'll need to complete your Farm Profile (name + location) before listing products.
+        </div>
+      </div>
+      {% endif %}
+
+      <button type="submit" class="btn btn-primary btn-full">
+        Create Account <i class="ph ph-arrow-right"></i>
+      </button>
+    </form>
+
+    <div class="auth-footer" style="margin-top:20px;">
+      <a href="{{ url_for('auth.register') }}" style="color:var(--gray-500);">← Choose a different role</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

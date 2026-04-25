@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% block title %}User Management{% endblock %}
+{% block content %}
+<div class="dashboard-wrap">
+  <div class="container">
+    <div class="page-header">
+      <h1 class="page-title"><i class="ph ph-users"></i> User Management</h1>
+      <p class="page-subtitle">View, suspend, activate, or delete platform users.</p>
+    </div>
+
+    <!-- Filter tabs -->
+    <div style="display:flex; gap:8px; margin-bottom:24px; flex-wrap:wrap;">
+      {% for role_opt in ['', 'Buyer', 'Farmer', 'Admin'] %}
+      <a href="{{ url_for('admin.users', role=role_opt) }}"
+         class="btn {% if role_filter == role_opt %}btn-primary{% else %}btn-ghost{% endif %} btn-sm">
+        {{ role_opt or 'All Users' }}
+      </a>
+      {% endfor %}
+    </div>
+
+    <div class="card">
+      <div class="table-wrap" style="border:none; border-radius:0;">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th><th>Email</th><th>Phone</th><th>Role</th>
+              <th>Status</th><th>Joined</th><th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for user in users %}
+            <tr>
+              <td style="font-weight:600;">{{ user.full_name }}</td>
+              <td style="font-size:13px;">{{ user.email }}</td>
+              <td style="font-size:13px;">{{ user.phone_number }}</td>
+              <td>
+                {% for role in user.roles %}
+                <span class="role-badge role-{{ role.name|lower }}" style="margin-right:3px;">{{ role.name }}</span>
+                {% endfor %}
+              </td>
+              <td>
+                {% if user.is_suspended %}
+                  <span class="badge badge-cancelled">Suspended</span>
+                {% elif not user.is_email_verified %}
+                  <span class="badge badge-pending">Unverified</span>
+                {% elif user.is_active %}
+                  <span class="badge badge-paid">Active</span>
+                {% else %}
+                  <span class="badge badge-cancelled">Inactive</span>
+                {% endif %}
+              </td>
+              <td style="font-size:12px; color:var(--gray-500);">{{ user.created_at.strftime('%b %d, %Y') }}</td>
+              <td>
+                <div style="display:flex; gap:6px;">
+                  {% if user.is_suspended %}
+                  <form method="POST" action="{{ url_for('admin.activate_user', user_id=user.user_id) }}">
+                    <button type="submit" class="btn btn-success btn-sm">Activate</button>
+                  </form>
+                  {% elif not user.has_role('Admin') %}
+                  <form method="POST" action="{{ url_for('admin.suspend_user', user_id=user.user_id) }}"
+                        onsubmit="return confirm('Suspend {{ user.full_name }}?')">
+                    <button type="submit" class="btn btn-warning btn-sm">Suspend</button>
+                  </form>
+                  {% endif %}
+                  {% if not user.has_role('Admin') %}
+                  <form method="POST" action="{{ url_for('admin.delete_user', user_id=user.user_id) }}"
+                        onsubmit="return confirm('Soft-delete {{ user.full_name }}? This cannot be undone easily.')">
+                    <button type="submit" class="btn btn-ghost btn-sm" style="color:var(--red-500);">
+                      <i class="ph ph-trash"></i>
+                    </button>
+                  </form>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

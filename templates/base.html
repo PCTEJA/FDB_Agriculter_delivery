@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}AgriDirect{% endblock %} — Farm to Table, Direct</title>
+
+  <!-- Google Fonts: Fraunces (display) + DM Sans (UI) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,600;9..144,700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Phosphor Icons (lightweight icon library) -->
+  <script src="https://unpkg.com/@phosphor-icons/web@2.1.1/src/index.js" defer></script>
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+
+  <!-- ── Navigation ── -->
+  <nav class="navbar">
+    <div class="navbar-inner container">
+      <a href="{{ url_for('main.index') }}" class="brand">
+        <span class="brand-leaf">🌿</span>
+        <span class="brand-name">Agri<strong>Direct</strong></span>
+      </a>
+
+      <div class="nav-links">
+        {% if current_user.is_authenticated %}
+          {% set role = current_user.primary_role() %}
+
+          {% if role == 'Buyer' %}
+            <a href="{{ url_for('buyer.dashboard') }}" class="nav-link {% if request.endpoint and 'buyer.' in request.endpoint %}active{% endif %}">Home</a>
+            <a href="{{ url_for('buyer.discover') }}" class="nav-link">Discover</a>
+            <a href="{{ url_for('buyer.products') }}" class="nav-link">Shop</a>
+            <a href="{{ url_for('buyer.orders') }}" class="nav-link">Orders</a>
+            <a href="{{ url_for('buyer.cart') }}" class="nav-link cart-icon">
+              <i class="ph ph-shopping-cart"></i>
+              {% set cart_count = session.get('cart', {})|length %}
+              {% if cart_count > 0 %}<span class="cart-badge">{{ cart_count }}</span>{% endif %}
+            </a>
+          {% elif role == 'Farmer' %}
+            <a href="{{ url_for('farmer.dashboard') }}" class="nav-link">Home</a>
+            <a href="{{ url_for('farmer.products') }}" class="nav-link">Products</a>
+            <a href="{{ url_for('farmer.orders') }}" class="nav-link">Orders</a>
+            <a href="{{ url_for('farmer.inventory') }}" class="nav-link">Inventory</a>
+            <a href="{{ url_for('farmer.analytics') }}" class="nav-link">Analytics</a>
+            <a href="{{ url_for('farmer.profile') }}" class="nav-link">Profile</a>
+          {% elif role == 'Admin' %}
+            <a href="{{ url_for('admin.dashboard') }}" class="nav-link">Dashboard</a>
+            <a href="{{ url_for('admin.users') }}" class="nav-link">Users</a>
+            <a href="{{ url_for('admin.orders') }}" class="nav-link">Orders</a>
+            <a href="{{ url_for('admin.transaction_logs') }}" class="nav-link">Logs</a>
+            <a href="{{ url_for('admin.fraud_alerts') }}" class="nav-link">Alerts</a>
+          {% endif %}
+
+          <div class="nav-user">
+            <span class="nav-user-name">{{ current_user.full_name.split()[0] }}</span>
+            <span class="role-badge role-{{ role|lower }}">{{ role }}</span>
+            <a href="{{ url_for('auth.account') }}" class="btn btn-ghost btn-sm" title="Settings"><i class="ph ph-user-gear"></i></a>
+            <a href="{{ url_for('auth.logout') }}" class="btn btn-ghost btn-sm">Sign out</a>
+          </div>
+        {% else %}
+          <a href="{{ url_for('auth.login') }}"    class="btn btn-ghost btn-sm">Sign in</a>
+          <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-sm">Get started</a>
+        {% endif %}
+      </div>
+
+      <!-- Mobile menu toggle -->
+      <button class="nav-toggle" id="navToggle" aria-label="Toggle menu">
+        <i class="ph ph-list"></i>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ── Flash Messages ── -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flash-container container">
+        {% for category, message in messages %}
+          <div class="flash flash-{{ category }}" role="alert">
+            <i class="ph ph-{% if category == 'success' %}check-circle{% elif category == 'danger' %}warning-circle{% elif category == 'warning' %}warning{% else %}info{% endif %}"></i>
+            {{ message }}
+            <button class="flash-close" onclick="this.parentElement.remove()">×</button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <!-- ── Page Content ── -->
+  <main class="main-content">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- ── Footer ── -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <span class="brand-leaf">🌿</span>
+        <strong>AgriDirect</strong>
+        <span class="footer-tagline">— Farm to table, no middlemen.</span>
+      </div>
+      <div class="footer-links">
+        <a href="#">About</a>
+        <a href="#">Privacy</a>
+        <a href="#">Terms</a>
+        <a href="#">Contact</a>
+      </div>
+      <p class="footer-copy">© 2024 Code Green Collective · AgriDirect Platform</p>
+    </div>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
+<!-- JWT silent refresh: re-issues access token 2 min before expiry -->
+<script>
+(function() {
+  // Access tokens expire in 15 min; refresh 2 min before (13 min = 780000ms)
+  const REFRESH_INTERVAL_MS = 13 * 60 * 1000;
+  {% if current_user.is_authenticated %}
+  function silentRefresh() {
+    fetch('/auth/refresh', { method: 'POST', credentials: 'include' })
+      .then(r => {
+        if (r.status === 401) {
+          // Refresh token also expired — redirect to login
+          window.location.href = '/auth/login';
+        }
+      })
+      .catch(() => {});  // network error — silent fail, will retry next interval
+  }
+  // Initial refresh after REFRESH_INTERVAL_MS, then every interval
+  const timer = setInterval(silentRefresh, REFRESH_INTERVAL_MS);
+  // Clean up on page unload to avoid memory leaks in SPAs
+  window.addEventListener('beforeunload', () => clearInterval(timer));
+  {% endif %}
+})();
+</script>

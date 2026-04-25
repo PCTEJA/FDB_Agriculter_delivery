@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% block title %}My Orders{% endblock %}
+{% block content %}
+<div class="dashboard-wrap">
+  <div class="container">
+    <div class="page-header">
+      <h1 class="page-title"><i class="ph ph-receipt"></i> My Orders</h1>
+      <p class="page-subtitle">Track and view your order history.</p>
+    </div>
+
+    {% if orders %}
+    <div class="card">
+      <div class="table-wrap" style="border:none;border-radius:0;">
+        <table>
+          <thead>
+            <tr>
+              <th>Order ID</th><th>Date</th><th>Items</th>
+              <th>Total</th><th>Payment</th><th>Status</th><th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for order in orders %}
+            <tr>
+              <td><code>#{{ order.master_order_id[:8].upper() }}</code></td>
+              <td>{{ order.created_at.strftime('%b %d, %Y %H:%M') }}</td>
+              <td>
+                {% set item_count = namespace(n=0) %}
+                {% for vo in order.vendor_orders %}{% set item_count.n = item_count.n + vo.order_items|length %}{% endfor %}
+                {{ item_count.n }} item(s) from {{ order.vendor_orders|length }} farm(s)
+              </td>
+              <td style="font-weight:700;">${{ '%.2f'|format(order.total_amount|float) }}</td>
+              <td><span class="badge badge-{{ order.payment_status|lower }}">{{ order.payment_status }}</span></td>
+              <td>
+                {% set statuses = order.vendor_orders | map(attribute='current_status') | map(attribute='name') | unique | list %}
+                {% for s in statuses %}
+                <span class="badge badge-{{ s|lower }}" style="margin-right:2px;">{{ s }}</span>
+                {% endfor %}
+              </td>
+              <td>
+                <a href="{{ url_for('buyer.order_detail', order_id=order.master_order_id) }}"
+                   class="btn btn-ghost btn-sm">View</a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <div class="empty-state-icon"><i class="ph ph-receipt"></i></div>
+      <div class="empty-state-title">No orders yet</div>
+      <a href="{{ url_for('buyer.products') }}" class="btn btn-primary">Start Shopping</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

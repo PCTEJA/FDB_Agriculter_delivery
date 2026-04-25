@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>{% block subject %}AgriDirect{% endblock %}</title>
+<style>
+  /* Email-safe CSS — inline values for major clients */
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:#f0f4ff; font-family:'Helvetica Neue',Helvetica,Arial,sans-serif; font-size:15px; color:#334155; }
+  .wrapper { max-width:580px; margin:32px auto; background:#ffffff; border-radius:16px; overflow:hidden; box-shadow:0 4px 24px rgba(15,23,42,0.10); }
+  .header { background:linear-gradient(135deg,#1a3a8a 0%,#2563eb 100%); padding:32px 40px; text-align:center; }
+  .brand { color:#ffffff; font-size:22px; font-weight:700; letter-spacing:-0.3px; }
+  .brand-leaf { font-size:26px; }
+  .body { padding:36px 40px; }
+  .greeting { font-size:18px; font-weight:600; color:#0f172a; margin-bottom:14px; }
+  .body p { line-height:1.7; margin-bottom:14px; color:#475569; }
+  .cta-wrap { text-align:center; margin:28px 0; }
+  .cta-btn {
+    display:inline-block; padding:14px 32px; background:#2563eb; color:#ffffff !important;
+    text-decoration:none; border-radius:10px; font-weight:700; font-size:15px;
+    letter-spacing:0.01em; box-shadow:0 4px 14px rgba(37,99,235,0.35);
+  }
+  .otp-box {
+    background:#eff6ff; border:2px solid #bfdbfe; border-radius:12px;
+    padding:24px; text-align:center; margin:24px 0;
+  }
+  .otp-code { font-size:42px; font-weight:700; letter-spacing:0.25em; color:#1d4ed8; font-family:monospace; }
+  .otp-label { font-size:12px; color:#64748b; margin-top:6px; }
+  .divider { height:1px; background:#e2e8f0; margin:24px 0; }
+  .footer { background:#f8fafc; padding:20px 40px; border-top:1px solid #e2e8f0; }
+  .footer p { font-size:12px; color:#94a3b8; text-align:center; line-height:1.7; }
+  .footer a { color:#2563eb; text-decoration:none; }
+  .warning-box {
+    background:#fffbeb; border-left:4px solid #f59e0b; padding:14px 16px;
+    border-radius:0 8px 8px 0; margin:20px 0; font-size:13px; color:#92400e;
+  }
+  .info-box {
+    background:#eff6ff; border-left:4px solid #2563eb; padding:14px 16px;
+    border-radius:0 8px 8px 0; margin:20px 0; font-size:13px; color:#1e40af;
+  }
+</style>
+</head>
+<body>
+<div class="wrapper">
+  <div class="header">
+    <div class="brand"><span class="brand-leaf">🌿</span> Agri<strong>Direct</strong></div>
+  </div>
+  <div class="body">
+    {% block body %}{% endblock %}
+  </div>
+  <div class="footer">
+    <p>
+      This email was sent by AgriDirect — Farm to Table, Direct.<br />
+      If you didn't request this, you can safely ignore it.<br />
+      <a href="#">Privacy Policy</a> · <a href="#">Contact Support</a>
+    </p>
+    <p style="margin-top:8px;">© 2024 Code Green Collective · AgriDirect Platform</p>
+  </div>
+</div>
+</body>
+</html>

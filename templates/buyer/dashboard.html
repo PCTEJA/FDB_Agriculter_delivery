@@ -1,0 +1,156 @@
+{% extends 'base.html' %}
+{% block title %}Buyer Dashboard{% endblock %}
+{% block content %}
+<div class="dashboard-wrap">
+  <div class="container">
+
+    <!-- Page header -->
+    <div class="page-header" style="border-bottom:none; padding-bottom:0; margin-bottom:28px;">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:16px;">
+        <div>
+          <h1 class="page-title">Good morning, {{ current_user.full_name.split()[0] }} 👋</h1>
+          <p class="page-subtitle">Discover fresh produce from farms near you.</p>
+        </div>
+        <a href="{{ url_for('buyer.discover') }}" class="btn btn-primary">
+          <i class="ph ph-map-pin"></i> Find Nearby Farms
+        </a>
+      </div>
+    </div>
+
+    <!-- Stats strip -->
+    <div class="stat-grid" style="margin-bottom:36px;">
+      <div class="stat-card">
+        <div class="stat-icon stat-icon-blue"><i class="ph ph-shopping-bag"></i></div>
+        <div class="stat-info">
+          <div class="stat-value">{{ recent_orders|length }}</div>
+          <div class="stat-label">Recent Orders</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon stat-icon-green"><i class="ph ph-storefront"></i></div>
+        <div class="stat-info">
+          <div class="stat-value">{{ featured|length }}</div>
+          <div class="stat-label">Products Available</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon stat-icon-amber"><i class="ph ph-tag"></i></div>
+        <div class="stat-info">
+          <div class="stat-value">{{ categories|length }}</div>
+          <div class="stat-label">Categories</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon stat-icon-blue"><i class="ph ph-basket"></i></div>
+        <div class="stat-info">
+          <div class="stat-value">{{ session.get('cart', {})|length }}</div>
+          <div class="stat-label">Items in Cart</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Featured Products -->
+    <div class="section-header" style="margin-bottom:20px;">
+      <h2 class="section-title">Featured Products</h2>
+      <a href="{{ url_for('buyer.products') }}" class="btn btn-ghost btn-sm">View all →</a>
+    </div>
+
+    {% if featured %}
+    <div class="product-grid" style="margin-bottom:48px;">
+      {% for product in featured %}
+      <div class="product-card">
+        <div class="product-image-wrap">
+          <img
+            src="{{ product.image_url or 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=400&h=250&fit=crop&q=70' }}"
+            alt="{{ product.name }}"
+            loading="lazy"
+            onerror="this.src='https://images.unsplash.com/photo-1542838132-92c53300491e?w=400&h=250&fit=crop&q=70'"
+          />
+          <span class="product-badge">{{ product.category.name }}</span>
+        </div>
+        <div class="product-info">
+          <div class="product-name">{{ product.name }}</div>
+          <div class="product-farmer">🌾 {{ product.farmer_profile.farm_name }}</div>
+          <div class="product-footer">
+            <div>
+              <div class="product-price">${{ '%.2f'|format(product.price_per_unit|float) }}</div>
+              <div class="product-unit">per {{ product.unit_type }}</div>
+            </div>
+            <form method="POST" action="{{ url_for('buyer.cart_add') }}">
+              <input type="hidden" name="product_id" value="{{ product.product_id }}" />
+              <input type="hidden" name="quantity" value="1" />
+              <button type="submit" class="btn btn-primary btn-sm">
+                <i class="ph ph-plus"></i> Add
+              </button>
+            </form>
+          </div>
+          <div class="product-stock" style="margin-top:6px;">
+            <i class="ph ph-package"></i>
+            {{ product.current_stock_quantity }} {{ product.unit_type }} available
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state" style="margin-bottom:48px;">
+      <div class="empty-state-icon"><i class="ph ph-storefront"></i></div>
+      <div class="empty-state-title">No products available yet</div>
+      <div class="empty-state-text">Check back soon as farmers list their fresh harvest!</div>
+    </div>
+    {% endif %}
+
+    <!-- Recent Orders -->
+    <div class="section-header" style="margin-bottom:20px;">
+      <h2 class="section-title">Recent Orders</h2>
+      <a href="{{ url_for('buyer.orders') }}" class="btn btn-ghost btn-sm">View all →</a>
+    </div>
+
+    {% if recent_orders %}
+    <div class="card">
+      <div class="table-wrap" style="border:none; border-radius:0;">
+        <table>
+          <thead>
+            <tr>
+              <th>Order ID</th>
+              <th>Date</th>
+              <th>Total</th>
+              <th>Payment</th>
+              <th>Items</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for order in recent_orders %}
+            <tr>
+              <td><code style="font-size:13px;">#{{ order.master_order_id[:8].upper() }}</code></td>
+              <td>{{ order.created_at.strftime('%b %d, %Y') }}</td>
+              <td style="font-weight:600;">${{ '%.2f'|format(order.total_amount|float) }}</td>
+              <td>
+                <span class="badge badge-{{ order.payment_status|lower }}">
+                  {{ order.payment_status }}
+                </span>
+              </td>
+              <td>{{ order.vendor_orders|length }} farmer(s)</td>
+              <td>
+                <a href="{{ url_for('buyer.order_detail', order_id=order.master_order_id) }}"
+                   class="btn btn-ghost btn-sm">Details</a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <div class="empty-state-icon"><i class="ph ph-receipt"></i></div>
+      <div class="empty-state-title">No orders yet</div>
+      <div class="empty-state-text">Your order history will appear here.</div>
+      <a href="{{ url_for('buyer.products') }}" class="btn btn-primary">Start Shopping</a>
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+{% endblock %}

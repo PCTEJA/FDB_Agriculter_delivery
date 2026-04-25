@@ -1,0 +1,220 @@
+{% extends 'base.html' %}
+{% block title %}My Account{% endblock %}
+{% block content %}
+<div class="dashboard-wrap">
+  <div class="container" style="max-width:680px;">
+
+    <div class="page-header">
+      <h1 class="page-title"><i class="ph ph-user-gear"></i> Account Settings</h1>
+      <p class="page-subtitle">Manage your profile, password, and account status.</p>
+    </div>
+
+    <!-- Profile info banner -->
+    <div class="card" style="margin-bottom:24px; background:linear-gradient(135deg,var(--blue-900) 0%,var(--blue-600) 100%); border:none;">
+      <div class="card-body" style="display:flex; align-items:center; gap:20px; padding:24px;">
+        <div style="width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,0.15);display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0;color:white;">
+          {{ current_user.full_name[0].upper() }}
+        </div>
+        <div>
+          <div style="font-family:var(--font-display);font-size:20px;font-weight:600;color:white;">
+            {{ current_user.full_name }}
+          </div>
+          <div style="color:rgba(255,255,255,0.7);font-size:14px;margin-top:2px;">
+            {{ current_user.email }}
+          </div>
+          <div style="margin-top:8px;">
+            {% for role in current_user.roles %}
+            <span class="role-badge role-{{ role.name|lower }}" style="background:rgba(255,255,255,0.2);color:white;border:1px solid rgba(255,255,255,0.3);">
+              {{ role.name }}
+            </span>
+            {% endfor %}
+            {% if current_user.is_email_verified %}
+            <span style="font-size:12px;color:rgba(255,255,255,0.7);margin-left:8px;">✅ Email verified</span>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Update Profile ── -->
+    <div class="card" style="margin-bottom:20px;">
+      <div class="card-header" style="border-bottom:1px solid var(--gray-100); padding-bottom:14px;">
+        <div class="card-title"><i class="ph ph-user"></i> Profile Information</div>
+      </div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('auth.account') }}">
+          <input type="hidden" name="action" value="update_profile" />
+          <div class="form-group">
+            <label class="form-label">Full Name</label>
+            <input class="form-input" type="text" name="full_name"
+                   value="{{ current_user.full_name }}" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Email Address</label>
+            <input class="form-input" type="email"
+                   value="{{ current_user.email }}" disabled
+                   style="background:var(--gray-50);color:var(--gray-400);" />
+            <div class="form-hint">Email cannot be changed. Contact support if needed.</div>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Phone Number</label>
+            <input class="form-input" type="tel" name="phone_number"
+                   value="{{ current_user.phone_number }}" />
+          </div>
+          <div style="margin-top:18px;">
+            <button type="submit" class="btn btn-primary btn-sm">
+              <i class="ph ph-floppy-disk"></i> Save Changes
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ── Change Password ── -->
+    <div class="card" style="margin-bottom:20px;">
+      <div class="card-header" style="border-bottom:1px solid var(--gray-100); padding-bottom:14px;">
+        <div class="card-title"><i class="ph ph-lock"></i> Change Password</div>
+      </div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('auth.account') }}">
+          <input type="hidden" name="action" value="change_password" />
+          <div class="form-group">
+            <label class="form-label">Current Password</label>
+            <input class="form-input" type="password" name="old_password"
+                   placeholder="Enter your current password" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">New Password</label>
+            <input class="form-input" type="password" name="new_password"
+                   placeholder="Min. 8 characters" required minlength="8"
+                   id="newPw" oninput="checkPwStrength(this.value)" />
+            <!-- Password strength bar -->
+            <div id="pwStrengthBar" style="height:4px;border-radius:2px;background:var(--gray-200);margin-top:6px;overflow:hidden;">
+              <div id="pwStrengthFill" style="height:100%;width:0;transition:width 0.3s,background 0.3s;border-radius:2px;"></div>
+            </div>
+            <div id="pwStrengthLabel" class="form-hint" style="margin-top:4px;"></div>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Confirm New Password</label>
+            <input class="form-input" type="password" name="confirm_password"
+                   placeholder="Repeat your new password" required minlength="8"
+                   id="confirmPw" />
+          </div>
+          <div class="card" style="background:var(--blue-50);border-color:var(--blue-200);padding:12px 14px;margin-top:16px;border-radius:8px;">
+            <div style="font-size:12px;color:var(--blue-800);display:flex;gap:6px;align-items:flex-start;">
+              <i class="ph ph-info" style="flex-shrink:0;margin-top:1px;"></i>
+              Changing your password will sign you out of all devices. All active sessions will be revoked for your security.
+            </div>
+          </div>
+          <div style="margin-top:16px;">
+            <button type="submit" class="btn btn-primary btn-sm">
+              <i class="ph ph-lock-key"></i> Update Password
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ── Security Info ── -->
+    <div class="card" style="margin-bottom:20px;">
+      <div class="card-header" style="border-bottom:1px solid var(--gray-100); padding-bottom:14px;">
+        <div class="card-title"><i class="ph ph-shield-check"></i> Security Overview</div>
+      </div>
+      <div class="card-body">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+          <div style="background:var(--gray-50);border-radius:var(--radius-md);padding:14px;">
+            <div style="font-size:12px;color:var(--gray-500);margin-bottom:4px;">MFA Status</div>
+            <div style="font-weight:600;color:var(--green-500);">✅ Email OTP Enabled</div>
+          </div>
+          <div style="background:var(--gray-50);border-radius:var(--radius-md);padding:14px;">
+            <div style="font-size:12px;color:var(--gray-500);margin-bottom:4px;">Email Verification</div>
+            <div style="font-weight:600;color:{% if current_user.is_email_verified %}var(--green-500){% else %}var(--amber-500){% endif %};">
+              {% if current_user.is_email_verified %}✅ Verified{% else %}⚠️ Unverified{% endif %}
+            </div>
+          </div>
+          <div style="background:var(--gray-50);border-radius:var(--radius-md);padding:14px;">
+            <div style="font-size:12px;color:var(--gray-500);margin-bottom:4px;">Session Type</div>
+            <div style="font-weight:600;color:var(--blue-600);">🔒 JWT (httpOnly Cookie)</div>
+          </div>
+          <div style="background:var(--gray-50);border-radius:var(--radius-md);padding:14px;">
+            <div style="font-size:12px;color:var(--gray-500);margin-bottom:4px;">Account Since</div>
+            <div style="font-weight:600;color:var(--gray-700);">
+              {{ current_user.created_at.strftime('%b %d, %Y') }}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Danger Zone ── -->
+    <div class="card" style="border-color:var(--red-500);">
+      <div class="card-header" style="border-bottom:1px solid var(--red-100); padding-bottom:14px;">
+        <div class="card-title" style="color:var(--red-500);"><i class="ph ph-warning"></i> Danger Zone</div>
+      </div>
+      <div class="card-body">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--gray-100);">
+          <div>
+            <div style="font-weight:600;font-size:14px;">Deactivate account</div>
+            <div style="font-size:13px;color:var(--gray-500);">Temporarily disable your account. You can reactivate by contacting support.</div>
+          </div>
+          <form method="POST" action="{{ url_for('auth.account') }}"
+                onsubmit="return confirm('Deactivate your account? You will be signed out.')">
+            <input type="hidden" name="action" value="deactivate" />
+            <button type="submit" class="btn btn-warning btn-sm">Deactivate</button>
+          </form>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 0;">
+          <div>
+            <div style="font-weight:600;font-size:14px;color:var(--red-500);">Delete account</div>
+            <div style="font-size:13px;color:var(--gray-500);">Permanently remove your account. Order history is preserved (soft delete).</div>
+          </div>
+          <form method="POST" action="{{ url_for('auth.account') }}"
+                onsubmit="return confirm('Delete your account permanently? This cannot be undone.')">
+            <input type="hidden" name="action" value="delete" />
+            <button type="submit" class="btn btn-danger btn-sm">
+              <i class="ph ph-trash"></i> Delete
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Password strength meter
+function checkPwStrength(pw) {
+  const fill  = document.getElementById('pwStrengthFill');
+  const label = document.getElementById('pwStrengthLabel');
+  let score = 0;
+  if (pw.length >= 8)  score++;
+  if (pw.length >= 12) score++;
+  if (/[A-Z]/.test(pw)) score++;
+  if (/[0-9]/.test(pw)) score++;
+  if (/[^A-Za-z0-9]/.test(pw)) score++;
+  const levels = [
+    { pct:'20%', color:'#ef4444', text:'Very weak' },
+    { pct:'40%', color:'#f97316', text:'Weak' },
+    { pct:'60%', color:'#eab308', text:'Fair' },
+    { pct:'80%', color:'#22c55e', text:'Strong' },
+    { pct:'100%', color:'#16a34a', text:'Very strong ✓' },
+  ];
+  const lvl = levels[Math.max(0, score - 1)] || levels[0];
+  fill.style.width    = lvl.pct;
+  fill.style.background = lvl.color;
+  label.textContent   = pw.length ? lvl.text : '';
+  label.style.color   = lvl.color;
+}
+
+// Confirm password match visual
+document.getElementById('confirmPw').addEventListener('input', function () {
+  const match = this.value === document.getElementById('newPw').value;
+  this.style.borderColor = this.value.length > 0
+    ? (match ? 'var(--green-500)' : 'var(--red-500)')
+    : '';
+});
+</script>
+{% endblock %}

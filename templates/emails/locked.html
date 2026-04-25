@@ -1,0 +1,22 @@
+{% extends 'emails/base_email.html' %}
+{% block subject %}AgriDirect account temporarily locked{% endblock %}
+{% block body %}
+  <div class="greeting">Hi {{ user_name }},</div>
+  <p>Your AgriDirect account has been <strong>temporarily locked</strong> because of too many failed sign-in attempts.</p>
+
+  <div class="warning-box">
+    🔒 Your account will automatically unlock at: <strong>{{ locked_until_str }}</strong>
+  </div>
+
+  <p>If this was you, simply wait until the time above and try again. No further action is needed.</p>
+  <p>If this <strong>wasn't you</strong>, your account may be under a brute-force attack. We recommend:</p>
+  <ul style="padding-left:20px; margin:12px 0; color:#475569; line-height:2;">
+    <li>Resetting your password immediately after unlocking</li>
+    <li>Enabling a unique, strong password for AgriDirect</li>
+    <li>Contacting our support team</li>
+  </ul>
+
+  <div class="cta-wrap">
+    <a href="{{ url_for('auth.forgot_password', _external=True) }}" class="cta-btn">Reset My Password</a>
+  </div>
+{% endblock %}

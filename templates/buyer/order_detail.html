@@ -1,0 +1,120 @@
+{% extends 'base.html' %}
+{% block title %}Order #{{ order.master_order_id[:8].upper() }}{% endblock %}
+{% block content %}
+<style>
+  .star-rating { display:flex; flex-direction:row-reverse; gap:4px; justify-content:flex-end; }
+  .star-rating input { display:none; }
+  .star-rating label {
+    font-size: 28px; color: var(--gray-300); cursor: pointer;
+    transition: color 0.15s;
+  }
+  .star-rating input:checked ~ label,
+  .star-rating label:hover,
+  .star-rating label:hover ~ label { color: #f59e0b; }
+</style>
+
+<div class="dashboard-wrap">
+  <div class="container" style="max-width:800px;">
+    <div style="display:flex; align-items:center; gap:16px; margin-bottom:28px;">
+      <a href="{{ url_for('buyer.orders') }}" class="btn btn-ghost btn-sm">← Orders</a>
+      <div>
+        <h1 class="page-title" style="font-size:22px;">Order #{{ order.master_order_id[:8].upper() }}</h1>
+        <p class="page-subtitle">Placed on {{ order.created_at.strftime('%B %d, %Y at %H:%M') }}</p>
+      </div>
+      <span class="badge badge-{{ order.payment_status|lower }}" style="margin-left:auto;">
+        {{ order.payment_status }}
+      </span>
+    </div>
+
+    {% for vo in order.vendor_orders %}
+    <div class="card" style="margin-bottom:20px;">
+      <div class="card-header" style="border-bottom:1px solid var(--gray-100); padding-bottom:14px;">
+        <div>
+          <div class="card-title">🌾 {{ vo.farmer_profile.farm_name }}</div>
+          <div style="font-size:12px; color:var(--gray-500);">{{ vo.farmer_profile.address_text }}</div>
+        </div>
+        <span class="badge badge-{{ vo.current_status.name|lower }}">{{ vo.current_status.name }}</span>
+      </div>
+      <div class="card-body">
+        {% for item in vo.order_items %}
+        <div style="display:flex; align-items:center; gap:16px; padding:10px 0; border-bottom:1px solid var(--gray-100);">
+          <img
+            src="{{ item.product.image_url or 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=64&h=64&fit=crop' }}"
+            alt="{{ item.product.name }}"
+            style="width:56px; height:56px; border-radius:8px; object-fit:cover;"
+          />
+          <div style="flex:1;">
+            <div style="font-weight:600;">{{ item.product.name }}</div>
+            <div style="font-size:13px; color:var(--gray-500);">
+              {{ item.quantity_ordered }} {{ item.product.unit_type }} × ${{ '%.2f'|format(item.price_at_purchase|float) }}
+            </div>
+          </div>
+          <div style="font-weight:700; color:var(--blue-800);">${{ '%.2f'|format(item.line_total) }}</div>
+        </div>
+        {% endfor %}
+        <div style="display:flex; justify-content:flex-end; padding-top:10px; font-weight:600; color:var(--gray-700);">
+          Subtotal: ${{ '%.2f'|format(vo.subtotal|float) }}
+        </div>
+      </div>
+      <div class="card-footer" style="font-size:12px; color:var(--gray-500);">
+        Tracking ID: <code>{{ vo.tracking_uuid }}</code>
+      </div>
+
+      <!-- ── Rating section ───────────────────────────────────────────── -->
+      {% if vo.current_status.name == 'Delivered' %}
+        {% if vo.vendor_order_id in rated_vo_ids %}
+          <!-- Already rated -->
+          <div style="padding:14px 20px; border-top:1px solid var(--gray-100);
+                      background:var(--gray-50); border-radius:0 0 12px 12px;">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span style="font-size:20px;">
+                {% for i in range(1, 6) %}{{ '⭐' if i <= vo.rating.rating else '☆' }}{% endfor %}
+              </span>
+              <span style="font-size:13px; color:var(--gray-500);">Your review has been submitted</span>
+            </div>
+            {% if vo.rating.review_text %}
+            <p style="margin:6px 0 0; font-size:13px; color:var(--gray-600); font-style:italic;">
+              "{{ vo.rating.review_text }}"
+            </p>
+            {% endif %}
+          </div>
+        {% else %}
+          <!-- Rating form -->
+          <div style="padding:16px 20px; border-top:1px solid var(--gray-100);
+                      background:var(--gray-50); border-radius:0 0 12px 12px;">
+            <p style="font-size:13px; font-weight:600; color:var(--gray-700); margin:0 0 10px;">
+              Rate your experience with {{ vo.farmer_profile.farm_name }}
+            </p>
+            <form method="POST"
+                  action="{{ url_for('buyer.rate_farmer', order_id=order.master_order_id, vo_id=vo.vendor_order_id) }}">
+              <div class="star-rating" style="margin-bottom:10px;">
+                {% for i in [5,4,3,2,1] %}
+                <input type="radio" id="star{{ i }}-{{ vo.vendor_order_id[:8] }}"
+                       name="rating" value="{{ i }}" required>
+                <label for="star{{ i }}-{{ vo.vendor_order_id[:8] }}" title="{{ i }} star{{ 's' if i > 1 else '' }}">★</label>
+                {% endfor %}
+              </div>
+              <textarea name="review_text" rows="2" placeholder="Leave an optional comment…"
+                        style="width:100%; border:1px solid var(--gray-200); border-radius:8px;
+                               padding:8px 12px; font-size:13px; resize:vertical; margin-bottom:10px;
+                               font-family:inherit; background:white;"></textarea>
+              <button type="submit" class="btn btn-primary btn-sm">Submit Review</button>
+            </form>
+          </div>
+        {% endif %}
+      {% endif %}
+    </div>
+    {% endfor %}
+
+    <!-- Order Total -->
+    <div class="card">
+      <div class="card-body" style="display:flex; justify-content:space-between; align-items:center;">
+        <span style="font-weight:600;">Order Total</span>
+        <span style="font-family:var(--font-display); font-size:26px; font-weight:700; color:var(--blue-800);">
+          ${{ '%.2f'|format(order.total_amount|float) }}
+        </span>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
